@@ -34,6 +34,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         { keys: ['2'], description: 'Jump to Vocabulary Deck' },
         { keys: ['3'], description: 'Jump to Reading Analytics' },
         { keys: ['4'], description: 'Jump to Settings' },
+        { keys: ['5'], description: 'Jump to Reader Profile' },
         { keys: ['⌘', 'K'], description: 'Quick search books or in-book text' },
         { keys: ['?'], description: 'Toggle keyboard shortcuts cheat sheet' },
         { keys: ['Esc'], description: 'Close modals, menus, or exit reader' },

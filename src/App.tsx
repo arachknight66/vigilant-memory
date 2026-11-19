@@ -5,6 +5,7 @@ import { LibraryView } from './components/library/LibraryView';
 import { VocabularyView } from './components/vocabulary/VocabularyView';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
 import { SettingsView } from './components/settings/SettingsView';
+import { ProfileView } from './components/profile/ProfileView';
 import { ReaderShell } from './components/reader/ReaderShell';
 import { LandingPage } from './components/landing/LandingPage';
 import { AuthPage } from './components/auth/AuthPage';
@@ -22,7 +23,7 @@ import {
   Keyboard,
 } from 'lucide-react';
 
-export type MainTab = 'library' | 'vocabulary' | 'analytics' | 'settings';
+export type MainTab = 'library' | 'vocabulary' | 'analytics' | 'settings' | 'profile';
 export type AppView = 'app' | 'landing' | 'auth' | '404';
 
 export const App: React.FC = () => {
@@ -49,7 +50,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.toLowerCase();
-      if (hash === '#landing' || hash === '#welcome' || hash === '#home') {
+      // Root URL without hash, empty hash #, or landing aliases all default to landing page
+      if (!hash || hash === '#' || hash === '#/' || hash === '#landing' || hash === '#welcome' || hash === '#home') {
         setCurrentView('landing');
       } else if (hash === '#auth' || hash === '#signin') {
         setCurrentView('auth');
@@ -65,6 +67,7 @@ export const App: React.FC = () => {
         if (hash === '#vocabulary') setActiveTab('vocabulary');
         else if (hash === '#analytics') setActiveTab('analytics');
         else if (hash === '#settings') setActiveTab('settings');
+        else if (hash === '#profile') setActiveTab('profile');
         else setActiveTab('library');
       }
     };
@@ -103,7 +106,7 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Check numbers 1-4 for quick tab switching
+      // Check numbers 1-5 for quick tab switching
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         if (e.key === '1') {
           setActiveTab('library');
@@ -117,6 +120,9 @@ export const App: React.FC = () => {
         } else if (e.key === '4') {
           setActiveTab('settings');
           window.location.hash = '#settings';
+        } else if (e.key === '5') {
+          setActiveTab('profile');
+          window.location.hash = '#profile';
         }
       }
     };
@@ -270,6 +276,21 @@ export const App: React.FC = () => {
               <Settings className="w-4 h-4" />
               <span>Settings</span>
             </button>
+
+            <button
+              onClick={() => {
+                setActiveTab('profile');
+                window.location.hash = '#profile';
+              }}
+              className={`w-full px-3 py-2.5 rounded-xl font-medium flex items-center gap-3 transition press-feedback ${
+                activeTab === 'profile'
+                  ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-semibold shadow-xs'
+                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100'
+              }`}
+            >
+              <User className="w-4 h-4" />
+              <span>Reader Profile</span>
+            </button>
           </nav>
 
           {/* Quick Access to Landing & Cloud Account */}
@@ -319,6 +340,19 @@ export const App: React.FC = () => {
         )}
         {activeTab === 'analytics' && <AnalyticsView />}
         {activeTab === 'settings' && <SettingsView />}
+        {activeTab === 'profile' && (
+          <ProfileView
+            onNavigateToAuth={(isUp) => navigateTo('auth', isUp)}
+            onNavigateToSettings={() => {
+              setActiveTab('settings');
+              window.location.hash = '#settings';
+            }}
+            onNavigateToLibrary={() => {
+              setActiveTab('library');
+              window.location.hash = '#library';
+            }}
+          />
+        )}
       </main>
 
       {/* Mobile Bottom Navigation Bar (< 768px) with Safe Area Support */}
@@ -384,11 +418,18 @@ export const App: React.FC = () => {
         </button>
 
         <button
-          onClick={() => navigateTo('auth', false)}
-          className="flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback text-stone-500 dark:text-stone-400"
+          onClick={() => {
+            setActiveTab('profile');
+            window.location.hash = '#profile';
+          }}
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback ${
+            activeTab === 'profile'
+              ? 'text-amber-600 dark:text-amber-400 font-semibold'
+              : 'text-stone-500 dark:text-stone-400'
+          }`}
         >
           <User className="w-5 h-5" />
-          <span className="text-[10px]">Account</span>
+          <span className="text-[10px]">Profile</span>
         </button>
       </nav>
 

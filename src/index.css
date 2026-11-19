@@ -1,0 +1,575 @@
+@import "tailwindcss";
+
+:root {
+  --bg-surface: #FAF8F5;
+  --bg-elevated: #FFFFFF;
+  --text-primary: #1C1B18;
+  --text-secondary: #66625B;
+  --border-subtle: #E6E2DA;
+  --accent-primary: #9A3412;
+
+  /* Motion Tokens (Emil Kowalski Animation System) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.15);
+}
+
+[data-theme="sepia"] {
+  --bg-surface: #F4ECD8;
+  --bg-elevated: #EFE4CA;
+  --text-primary: #2C221E;
+  --text-secondary: #6E5D4F;
+  --border-subtle: #DFD2B5;
+  --accent-primary: #854D0E;
+}
+
+[data-theme="dark"] {
+  --bg-surface: #16181D;
+  --bg-elevated: #1E2128;
+  --text-primary: #E4E2DD;
+  --text-secondary: #9CA0AB;
+  --border-subtle: #2B2F3A;
+  --accent-primary: #F59E0B;
+}
+
+[data-theme="oled"] {
+  --bg-surface: #000000;
+  --bg-elevated: #0D0E11;
+  --text-primary: #D8D6D0;
+  --text-secondary: #888B94;
+  --border-subtle: #1C1E24;
+  --accent-primary: #F59E0B;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Eliminate 300ms tap delay & long-press callouts on controls */
+button, a, [role="button"], .tappable {
+  touch-action: manipulation;
+}
+
+button, [role="button"], .tab, .chip, nav {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Prevent auto-zooming into inputs on mobile iOS (< 16px triggers zoom) */
+@media (pointer: coarse) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
+
+/* Safe Area Inset Helpers */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tactical High-Craft Animations & Micro-Interactions (Emil Kowalski bar)   */
+/* -------------------------------------------------------------------------- */
+
+.press-feedback {
+  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.press-feedback:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .press-card {
+    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out);
+  }
+  .press-card:hover {
+    transform: translateY(-2px);
+  }
+  .press-card:active {
+    transform: scale(0.98) translateY(0);
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-modal {
+  animation: modalEnter 240ms var(--ease-out) forwards;
+}
+
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-popover {
+  animation: popoverEnter 180ms var(--ease-out) forwards;
+}
+
+@keyframes drawerSlideBottom {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawerSlideRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-bottom {
+  animation: drawerSlideBottom 350ms var(--ease-drawer) forwards;
+}
+
+.animate-drawer-right {
+  animation: drawerSlideRight 350ms var(--ease-drawer) forwards;
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-rise {
+  opacity: 0;
+  animation: cardRise 260ms var(--ease-out) forwards;
+  animation-delay: calc(var(--stagger-index, 0) * 35ms);
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop {
+  animation: backdropFade 200ms var(--ease-out) forwards;
+}
+
+/* Reduced Motion Safety */
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal,
+  .animate-popover,
+  .animate-drawer-bottom,
+  .animate-drawer-right,
+  .animate-card-rise,
+  .animate-backdrop {
+    animation-name: backdropFade !important;
+    transform: none !important;
+  }
+
+  .press-feedback:active,
+  .press-card:hover,
+  .press-card:active {
+    transform: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Classic Apple iBooks Wooden Bookshelf Theme & Skeuomorphic Styling         */
+/* -------------------------------------------------------------------------- */
+
+.ibooks-bookshelf-container {
+  background-color: #c98e4a;
+  background-image: 
+    radial-gradient(ellipse at 50% 15%, rgba(255, 235, 195, 0.45) 0%, rgba(95, 45, 10, 0.55) 100%),
+    repeating-linear-gradient(90deg, 
+      rgba(255, 255, 255, 0.04) 0px, 
+      rgba(0, 0, 0, 0.05) 3px, 
+      rgba(255, 255, 255, 0.02) 6px, 
+      transparent 12px
+    ),
+    linear-gradient(180deg, #ddaa6b 0%, #c98d47 35%, #b6752d 75%, #9b5a19 100%);
+  box-shadow: inset 0 0 80px rgba(45, 18, 2, 0.7);
+  position: relative;
+}
+
+/* Vertical Bookcase Stile Pillars */
+.ibooks-stile-left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  background: linear-gradient(90deg, 
+    #4a2408 0%, 
+    #82481a 30%, 
+    #b47535 70%, 
+    #532608 100%
+  );
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.45);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.ibooks-stile-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  background: linear-gradient(90deg, 
+    #532608 0%, 
+    #b47535 30%, 
+    #82481a 70%, 
+    #4a2408 100%
+  );
+  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.45);
+  z-index: 25;
+  pointer-events: none;
+}
+
+/* Classic Parchment Style */
+.ibooks-parchment {
+  background-color: #f7f2e7;
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.6) 0%, rgba(225, 210, 180, 0.35) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.015) 0px, transparent 1px, transparent 2px);
+  color: #382415;
+}
+
+.ibooks-header {
+  background: 
+    linear-gradient(180deg, 
+      #eec082 0%, 
+      #d49b55 15%, 
+      #b97b32 50%, 
+      #9a5b1c 85%, 
+      #713e0c 100%
+    );
+  border-bottom: 1px solid #4a2404;
+  box-shadow: 
+    0 4px 12px rgba(25, 9, 2, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.ibooks-title {
+  font-family: "Georgia", "Baskerville", "Hoefler Text", "Times New Roman", serif;
+  color: #381903;
+  text-shadow: 
+    0 1px 0 rgba(255, 240, 210, 0.6),
+    0 -1px 1px rgba(30, 10, 0, 0.7);
+  letter-spacing: -0.2px;
+}
+
+.ibooks-btn {
+  background: linear-gradient(180deg, 
+    #ebbf86 0%, 
+    #c9904d 48%, 
+    #a86f2b 52%, 
+    #8b5417 100%
+  );
+  border: 1px solid #582b05;
+  color: #3a1a03;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(255, 240, 210, 0.5);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.3),
+    0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.ibooks-btn:active {
+  background: linear-gradient(180deg, 
+    #7c4613 0%, 
+    #93591f 48%, 
+    #b07530 52%, 
+    #c8904e 100%
+  );
+  box-shadow: 
+    inset 0 2px 4px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.25);
+  transform: scale(0.97);
+}
+
+.ibooks-btn-active {
+  background: linear-gradient(180deg, 
+    #693809 0%, 
+    #824912 50%, 
+    #9e5e1e 100%
+  ) !important;
+  color: #f7e2c0 !important;
+  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.8) !important;
+  box-shadow: 
+    inset 0 2px 5px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  border-color: #3e1b02 !important;
+}
+
+/* 3D Wooden Shelf Lip */
+.ibooks-shelf-ledge {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  background: linear-gradient(180deg, 
+    #ffe7b2 0%, 
+    #f2bd78 12%, 
+    #d19143 38%, 
+    #b26f21 72%, 
+    #844b10 92%, 
+    #532a05 100%
+  );
+  border-top: 1px solid #fff3d4;
+  border-bottom: 1px solid #361902;
+  box-shadow: 
+    0 14px 22px -2px rgba(25, 9, 2, 0.8),
+    0 6px 8px -2px rgba(25, 9, 2, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.ibooks-shelf-surface {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: linear-gradient(180deg, 
+    rgba(65, 28, 5, 0.55) 0%, 
+    rgba(135, 75, 20, 0.25) 50%, 
+    rgba(215, 150, 75, 0.35) 100%
+  );
+  border-bottom: 1px solid rgba(255, 240, 205, 0.4);
+}
+
+/* Physical Book on Shelf */
+.ibooks-book-item {
+  position: relative;
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  transform-origin: bottom center;
+}
+
+.ibooks-book-item:hover {
+  transform: translateY(-4px) scale(1.025);
+}
+
+.ibooks-book-item:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.ibooks-book-shadow {
+  box-shadow: 
+    -4px 4px 12px rgba(0, 0, 0, 0.45),
+    -1px 1px 3px rgba(0, 0, 0, 0.35),
+    0 12px 18px -4px rgba(20, 7, 2, 0.85); /* contact shadow resting on shelf */
+}
+
+/* Left Spine Crease Highlight */
+.ibooks-book-spine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, 
+    rgba(0, 0, 0, 0.45) 0%, 
+    rgba(255, 255, 255, 0.28) 2%, 
+    rgba(0, 0, 0, 0.22) 5%, 
+    transparent 14%
+  );
+  z-index: 2;
+  border-radius: inherit;
+}
+
+/* Right Edge Pages Layering */
+.ibooks-book-pages {
+  position: absolute;
+  top: 2px;
+  right: -3px;
+  bottom: 2px;
+  width: 3px;
+  background: repeating-linear-gradient(180deg, 
+    #faf6ec 0px, 
+    #dec9a5 1px, 
+    #faf6ec 2px
+  );
+  box-shadow: inset 1px 0 1px rgba(0, 0, 0, 0.2), 1px 0 2px rgba(0, 0, 0, 0.35);
+  border-radius: 0 2px 2px 0;
+  z-index: 1;
+}
+
+/* Classic Cloth Hardcover (when no image cover is available) */
+.ibooks-cloth {
+  position: relative;
+  border-radius: 2px 4px 4px 2px;
+  background-image: 
+    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.12) 0%, rgba(0, 0, 0, 0.35) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0px, rgba(0, 0, 0, 0.05) 2px, transparent 4px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0px, rgba(0, 0, 0, 0.05) 2px, transparent 4px);
+  box-shadow: 
+    inset 0 0 0 1px rgba(255, 255, 255, 0.15),
+    inset 0 0 16px rgba(0, 0, 0, 0.5);
+}
+
+.ibooks-cloth-frame {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(245, 225, 175, 0.45);
+  box-shadow: 
+    inset 0 0 0 2px rgba(0, 0, 0, 0.25),
+    0 0 0 1px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+
+/* Corner Diagonal Ribbons */
+.ibooks-ribbon-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ibooks-ribbon-tag {
+  position: absolute;
+  top: 10px;
+  right: -17px;
+  width: 66px;
+  transform: rotate(45deg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-align: center;
+  color: white;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  padding: 1.5px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.ibooks-ribbon-blue {
+  background: linear-gradient(180deg, #3d7ee8 0%, #1e56be 50%, #13429e 100%);
+}
+
+.ibooks-ribbon-red {
+  background: linear-gradient(180deg, #e83d3d 0%, #be1e1e 50%, #9e1313 100%);
+}
+
+.ibooks-ribbon-green {
+  background: linear-gradient(180deg, #38b056 0%, #20873a 50%, #146128 100%);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Apple Design Foundation Tokens: Materials, Depth & Typography             */
+/* -------------------------------------------------------------------------- */
+
+.apple-glass {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  .apple-glass {
+    background: rgba(20, 20, 23, 0.82);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+}
+
+[data-theme='dark'] .apple-glass,
+.dark .apple-glass {
+  background: rgba(20, 20, 23, 0.82) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.apple-floating-panel {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 
+    0 20px 40px -15px rgba(0, 0, 0, 0.12),
+    0 0 1px 1px rgba(255, 255, 255, 0.7) inset;
+}
+
+@media (prefers-color-scheme: dark) {
+  .apple-floating-panel {
+    background: rgba(28, 28, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 
+      0 24px 48px -12px rgba(0, 0, 0, 0.5),
+      0 0 1px 1px rgba(255, 255, 255, 0.08) inset;
+  }
+}
+
+[data-theme='dark'] .apple-floating-panel,
+.dark .apple-floating-panel {
+  background: rgba(28, 28, 32, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 
+    0 24px 48px -12px rgba(0, 0, 0, 0.5),
+    0 0 1px 1px rgba(255, 255, 255, 0.08) inset !important;
+}
+
+.apple-display-headline {
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  font-optical-sizing: auto;
+}
+
+.apple-bento-card {
+  transition: transform 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+
+.apple-bento-card:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-bento-card:hover {
+    transform: none !important;
+  }
+}
+

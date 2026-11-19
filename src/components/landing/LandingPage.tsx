@@ -149,6 +149,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [paperTone, setPaperTone] = useState<PaperTone>('sepia');
   const [isHighlighted, setIsHighlighted] = useState(true);
 
+  const handleSelectBook = (book: ClassicBook, scroll: boolean = false) => {
+    setSelectedBook(book);
+    if (scroll) {
+      const desk = document.getElementById('desk');
+      if (desk) {
+        desk.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
   const PAPER_STYLES: Record<PaperTone, { bg: string; text: string; sub: string; border: string }> = {
     vellum: {
       bg: '#FAF7F0',
@@ -332,14 +342,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <blockquote
                     onClick={() => setIsHighlighted(!isHighlighted)}
                     className={`p-3 rounded border-l-2 cursor-pointer transition-all duration-150 ${
-                      isHighlighted
-                        ? 'bg-amber-300/40 dark:bg-amber-500/20 border-amber-600 text-stone-900 dark:text-amber-100 font-medium'
-                        : 'border-stone-300/40 text-stone-600 dark:text-stone-400 italic'
+                      paperTone === 'midnight'
+                        ? isHighlighted
+                          ? 'bg-amber-500/20 border-amber-500 text-[#E5E3DD] font-medium'
+                          : 'border-stone-700/60 text-stone-400 italic'
+                        : isHighlighted
+                          ? 'bg-[#FDE68A]/60 border-amber-700 text-[#2C1810] font-medium'
+                          : 'border-stone-400/40 text-[#4A2D1B] italic'
                     }`}
                     title="Click to toggle non-mutating marginal highlight"
                   >
                     “{selectedBook.quote}”
-                    <span className="block text-[10px] font-sans font-bold uppercase tracking-wider not-italic mt-1.5 text-amber-800 dark:text-amber-300">
+                    <span
+                      className={`block text-[10px] font-sans font-bold uppercase tracking-wider not-italic mt-1.5 ${
+                        paperTone === 'midnight' ? 'text-amber-300' : 'text-amber-900'
+                      }`}
+                    >
                       ✎ Marginal Bookmark · Tap to highlight
                     </span>
                   </blockquote>
@@ -355,7 +373,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {CLASSIC_BOOKS.map((b) => (
                     <button
                       key={b.id}
-                      onClick={() => setSelectedBook(b)}
+                      onClick={() => handleSelectBook(b, false)}
                       className={`px-2 py-0.5 rounded text-[11px] font-sans font-medium transition ${
                         selectedBook.id === b.id
                           ? 'bg-amber-800 text-white font-bold shadow-2xs'
@@ -459,7 +477,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {CLASSIC_BOOKS.slice(0, 3).map((book) => (
               <div
                 key={book.id}
-                onClick={() => setSelectedBook(book)}
+                onClick={() => handleSelectBook(book, true)}
                 className="group relative flex flex-col items-center justify-end select-none cursor-pointer"
               >
                 {/* Physical Book Item */}
@@ -524,7 +542,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {CLASSIC_BOOKS.slice(3, 6).map((book) => (
               <div
                 key={book.id}
-                onClick={() => setSelectedBook(book)}
+                onClick={() => handleSelectBook(book, true)}
                 className="group relative flex flex-col items-center justify-end select-none cursor-pointer"
               >
                 {/* Physical Book Item */}

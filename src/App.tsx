@@ -113,7 +113,17 @@ export const App: React.FC = () => {
     const handleHashChange = () => {
       const hash = window.location.hash.toLowerCase();
       // Root URL without hash, empty hash #, or landing aliases all default to landing page
-      if (!hash || hash === '#' || hash === '#/' || hash === '#landing' || hash === '#welcome' || hash === '#home') {
+      if (
+        !hash ||
+        hash === '#' ||
+        hash === '#/' ||
+        hash === '#landing' ||
+        hash === '#welcome' ||
+        hash === '#home' ||
+        hash === '#desk' ||
+        hash === '#principles' ||
+        hash === '#bookshelf'
+      ) {
         setCurrentView('landing');
       } else if (hash === '#auth' || hash === '#signin') {
         setCurrentView('auth');

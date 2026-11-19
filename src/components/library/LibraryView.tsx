@@ -17,7 +17,6 @@ import {
   Clock,
   CheckCircle2,
   ChevronDown,
-  Sparkles,
   Edit2,
   Check,
   X,
@@ -418,7 +417,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
             className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
             title="Load classic books from screenshot"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-900" />
+            <BookOpen className="w-3.5 h-3.5 text-stone-800" />
             <span className="hidden lg:inline">{isSeeding ? 'Loading...' : 'Classics'}</span>
           </button>
 
@@ -718,7 +717,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                         disabled={isSeeding}
                         className="ibooks-btn px-4 py-2 rounded-xl text-xs font-semibold shadow-md flex items-center gap-1.5 mx-auto"
                       >
-                        <Sparkles className="w-4 h-4 text-amber-900" />
+                        <BookOpen className="w-4 h-4 text-stone-800" />
                         <span>{isSeeding ? 'Loading Books...' : 'Load Classic Books'}</span>
                       </button>
                     </div>

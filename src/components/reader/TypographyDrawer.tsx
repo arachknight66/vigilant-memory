@@ -1,6 +1,6 @@
 import React from 'react';
 import type { FontFamilyName, ThemeName, TypographyProfile } from '../../types/domain';
-import { X, Sun, Moon, Sparkles, BookOpen, AlignJustify, AlignLeft, Columns2, Square } from 'lucide-react';
+import { X, Sun, Moon, Coffee, BookOpen, AlignJustify, AlignLeft, Columns2, Square } from 'lucide-react';
 
 interface TypographyDrawerProps {
   isOpen: boolean;
@@ -84,7 +84,7 @@ export const TypographyDrawer: React.FC<TypographyDrawerProps> = ({
                     : 'border-stone-300 hover:border-stone-400'
                 }`}
               >
-                <Sparkles className="w-4 h-4 text-amber-800" />
+                <Coffee className="w-4 h-4 text-amber-800" />
                 <span className="text-[11px] font-medium">Sepia</span>
               </button>
 

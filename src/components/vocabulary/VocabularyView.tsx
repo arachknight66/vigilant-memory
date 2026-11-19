@@ -7,7 +7,7 @@ import {
   BookmarkPlus,
   BookOpen,
   Search,
-  Sparkles,
+  Brain,
   Download,
   Trash2,
   ArrowUpRight,
@@ -87,7 +87,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({ onJumpToBookAnch
               onClick={() => setIsQuizOpen(true)}
               className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition"
             >
-              <Sparkles className="w-4 h-4" />
+              <Brain className="w-4 h-4" />
               <span>Practice Flashcards</span>
             </button>
           )}

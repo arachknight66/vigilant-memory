@@ -7,7 +7,7 @@ import {
 import { upgradeGuestToAuthenticatedUser } from '../../sync/guest-upgrade';
 import { db } from '../../db/database';
 import {
-  Sparkles,
+  BookOpen,
   Lock,
   Mail,
   Eye,
@@ -165,8 +165,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       <div className="w-full max-w-md apple-floating-panel rounded-3xl p-6 sm:p-8 z-10 shadow-2xl space-y-6">
         {/* Brand Icon & Heading */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center mx-auto shadow-md">
-            <Sparkles className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-2xl bg-linear-to-b from-amber-600 to-amber-800 border border-amber-900 text-amber-100 flex items-center justify-center mx-auto shadow-md">
+            <BookOpen className="w-6 h-6" />
           </div>
           <h2 className="text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
             {isSignUp ? 'Create Cloud Account' : 'Sign In to Vigilant Memory'}

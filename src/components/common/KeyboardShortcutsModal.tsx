@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Keyboard, BookOpen, Compass, Sparkles } from 'lucide-react';
+import { X, Keyboard, BookOpen, Compass, Feather } from 'lucide-react';
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
@@ -58,7 +58,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
     },
     {
       title: 'EPUB Reader Controls',
-      icon: <Sparkles className="w-4 h-4 text-amber-400" />,
+      icon: <Feather className="w-4 h-4 text-amber-500" />,
       shortcuts: [
         { keys: ['Space', '→'], description: 'Turn to next page / scroll down' },
         { keys: ['Shift', 'Space'], description: 'Turn to previous page / scroll up' },

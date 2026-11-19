@@ -5,7 +5,7 @@ import { PreferenceRepository } from '../../db/repositories/PreferenceRepository
 import { SyncAccountPanel } from './SyncAccountPanel';
 import { StorageQuotaPanel } from './StorageQuotaPanel';
 import { BackupRestorePanel } from './BackupRestorePanel';
-import { Sun, Moon, Sparkles, BookOpen } from 'lucide-react';
+import { Sun, Moon, Coffee, BookOpen } from 'lucide-react';
 
 interface SettingsViewProps {
   onSignOut?: () => void;
@@ -62,7 +62,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut }) => {
                 : 'border-stone-300 dark:border-stone-700'
             }`}
           >
-            <Sparkles className="w-5 h-5 text-amber-800" />
+            <Coffee className="w-5 h-5 text-amber-800" />
             <span className="font-semibold text-xs">Sepia (Warm)</span>
           </button>
 

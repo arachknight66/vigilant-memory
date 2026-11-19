@@ -549,6 +549,125 @@ button, [role="button"], .tab, .chip, nav {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Classic Apple Books Skeuomorphic Opened Book, Reading Desk & Cabinet Styles */
+/* -------------------------------------------------------------------------- */
+
+/* Polished Oak Reading Desk */
+.ibooks-desk {
+  background-color: #3b1e0b;
+  background-image: 
+    radial-gradient(ellipse at 50% 30%, rgba(135, 75, 25, 0.45) 0%, rgba(20, 8, 2, 0.75) 100%),
+    repeating-linear-gradient(90deg, 
+      rgba(255, 255, 255, 0.02) 0px, 
+      rgba(0, 0, 0, 0.04) 4px, 
+      rgba(255, 255, 255, 0.01) 8px, 
+      transparent 16px
+    ),
+    linear-gradient(180deg, #5c3214 0%, #44220b 40%, #301605 100%);
+  box-shadow: inset 0 0 100px rgba(10, 4, 1, 0.85);
+}
+
+/* Skeuomorphic Opened Hardcover Book */
+.ibooks-opened-book {
+  position: relative;
+  background: #fbf7ee;
+  border-radius: 6px;
+  box-shadow: 
+    0 24px 48px -12px rgba(18, 6, 1, 0.75),
+    0 10px 20px -4px rgba(18, 6, 1, 0.5),
+    0 0 0 1px rgba(70, 35, 10, 0.35);
+}
+
+/* Hardcover outer board margin peek */
+.ibooks-hardcover-casing {
+  position: absolute;
+  inset: -6px;
+  background: linear-gradient(135deg, #421808 0%, #270e04 50%, #1a0802 100%);
+  border-radius: 8px;
+  box-shadow: 
+    0 8px 16px rgba(0, 0, 0, 0.6),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  z-index: 0;
+}
+
+/* Dual page spread paper surface */
+.ibooks-page-spread {
+  position: relative;
+  z-index: 1;
+  background-color: #faf5ea;
+  background-image: 
+    linear-gradient(90deg, 
+      rgba(0, 0, 0, 0.08) 0%, 
+      transparent 8%, 
+      transparent 42%, 
+      rgba(0, 0, 0, 0.18) 48%, 
+      rgba(0, 0, 0, 0.28) 49.5%, 
+      rgba(255, 255, 255, 0.2) 50%, 
+      rgba(0, 0, 0, 0.28) 50.5%, 
+      rgba(0, 0, 0, 0.18) 52%, 
+      transparent 58%, 
+      transparent 92%, 
+      rgba(0, 0, 0, 0.08) 100%
+    ),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.5) 0%, rgba(235, 222, 195, 0.3) 100%);
+  box-shadow: 
+    inset 0 0 30px rgba(120, 80, 40, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Silk Ribbon Bookmark draped from book head */
+.ibooks-silk-ribbon {
+  position: absolute;
+  top: -8px;
+  right: 28%;
+  width: 20px;
+  height: 90px;
+  background: linear-gradient(90deg, #9e1414 0%, #d42222 45%, #9e1414 100%);
+  box-shadow: 
+    2px 4px 8px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Brass Shelf Label / Bookplate */
+.ibooks-brass-plate {
+  background: linear-gradient(180deg, 
+    #ecd28b 0%, 
+    #caa54f 35%, 
+    #b08732 70%, 
+    #8c641d 100%
+  );
+  border: 1px solid #63430c;
+  color: #2b1704;
+  font-family: "Georgia", "Baskerville", serif;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.7);
+  box-shadow: 
+    0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.5px;
+}
+
+/* Wood Cabinet Sidebar */
+.ibooks-sidebar {
+  background-color: #2d1607;
+  background-image: 
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.4) 100%),
+    repeating-linear-gradient(90deg, 
+      rgba(255, 255, 255, 0.02) 0px, 
+      rgba(0, 0, 0, 0.04) 3px, 
+      transparent 8px
+    ),
+    linear-gradient(180deg, #44220b 0%, #301605 50%, #220e03 100%);
+  border-right: 1px solid #1a0a02;
+  box-shadow: 
+    inset -1px 0 0 rgba(255, 255, 255, 0.08),
+    4px 0 16px rgba(10, 4, 1, 0.5);
+}
+
+/* -------------------------------------------------------------------------- */
 /* Apple Design Foundation Tokens: Materials, Depth & Typography             */
 /* -------------------------------------------------------------------------- */
 

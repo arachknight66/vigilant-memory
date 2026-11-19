@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { VocabularyItemRecord } from '../../types/domain';
 import { VocabularyRepository } from '../../db/repositories/VocabularyRepository';
-import { X, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
+import { X, Brain, CheckCircle2, RotateCcw } from 'lucide-react';
 
 interface FlashcardQuizModalProps {
   isOpen: boolean;
@@ -87,7 +87,7 @@ export const FlashcardQuizModal: React.FC<FlashcardQuizModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800 text-xs">
           <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold uppercase tracking-wider">
-            <Sparkles className="w-4 h-4" />
+            <Brain className="w-4 h-4" />
             <span>
               Card {currentIndex + 1} of {cards.length}
             </span>

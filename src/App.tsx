@@ -17,7 +17,6 @@ import {
   BookmarkPlus,
   Flame,
   Settings,
-  Sparkles,
   RefreshCw,
   Compass,
   User,
@@ -297,8 +296,8 @@ export const App: React.FC = () => {
   // Main App Shell (Bookshelf, Vocabulary, Analytics, Settings)
   return (
     <div className="flex h-screen h-dvh w-screen overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 select-none">
-      {/* Desktop Left Navigation Rail (>= 768px) */}
-      <aside className="hidden md:flex flex-col justify-between w-60 border-r border-stone-200 dark:border-stone-800 bg-stone-100/40 dark:bg-stone-900/40 p-4 shrink-0">
+      {/* Desktop Left Navigation Rail (>= 768px) with Classic iBooks Wood Paneling */}
+      <aside className="hidden md:flex flex-col justify-between w-60 ibooks-sidebar p-4 shrink-0 text-[#FAF5EB]">
         <div className="space-y-6">
           {/* Brand Header */}
           <div
@@ -306,14 +305,14 @@ export const App: React.FC = () => {
             className="flex items-center gap-2.5 px-2 py-1 cursor-pointer group"
             title="View Product Tour / Landing"
           >
-            <div className="w-8 h-8 rounded-xl bg-amber-600 flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform duration-200">
-              <Sparkles className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-linear-to-b from-amber-600 to-amber-900 border border-amber-950 flex items-center justify-center text-amber-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
+              <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-serif font-bold text-sm tracking-tight text-stone-900 dark:text-stone-100">
+              <h2 className="ibooks-title font-serif font-bold text-base tracking-tight text-amber-100">
                 Vigilant Memory
               </h2>
-              <p className="text-[10px] text-stone-400">Offline EPUB Instrument</p>
+              <p className="text-[10px] text-amber-300/70 font-serif">Classic EPUB Instrument</p>
             </div>
           </div>
 
@@ -324,14 +323,14 @@ export const App: React.FC = () => {
                 setActiveTab('library');
                 window.location.hash = '#library';
               }}
-              className={`w-full px-3 py-2.5 rounded-xl font-medium flex items-center gap-3 transition press-feedback ${
+              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
                 activeTab === 'library'
-                  ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-semibold shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100'
+                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
+                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
               }`}
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Library</span>
+              <BookOpen className="w-4 h-4 text-amber-400" />
+              <span>Bookshelf</span>
             </button>
 
             <button
@@ -339,13 +338,13 @@ export const App: React.FC = () => {
                 setActiveTab('vocabulary');
                 window.location.hash = '#vocabulary';
               }}
-              className={`w-full px-3 py-2.5 rounded-xl font-medium flex items-center gap-3 transition press-feedback ${
+              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
                 activeTab === 'vocabulary'
-                  ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-semibold shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100'
+                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
+                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
               }`}
             >
-              <BookmarkPlus className="w-4 h-4" />
+              <BookmarkPlus className="w-4 h-4 text-amber-400" />
               <span>Vocabulary Deck</span>
             </button>
 
@@ -354,14 +353,14 @@ export const App: React.FC = () => {
                 setActiveTab('analytics');
                 window.location.hash = '#analytics';
               }}
-              className={`w-full px-3 py-2.5 rounded-xl font-medium flex items-center gap-3 transition press-feedback ${
+              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
                 activeTab === 'analytics'
-                  ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-semibold shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100'
+                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
+                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
               }`}
             >
-              <Flame className="w-4 h-4" />
-              <span>Analytics</span>
+              <Flame className="w-4 h-4 text-amber-400" />
+              <span>Reading Habits</span>
             </button>
 
             <button
@@ -369,14 +368,14 @@ export const App: React.FC = () => {
                 setActiveTab('settings');
                 window.location.hash = '#settings';
               }}
-              className={`w-full px-3 py-2.5 rounded-xl font-medium flex items-center gap-3 transition press-feedback ${
+              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
                 activeTab === 'settings'
-                  ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-semibold shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100'
+                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
+                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
               }`}
             >
-              <Settings className="w-4 h-4" />
-              <span>Settings</span>
+              <Settings className="w-4 h-4 text-amber-400" />
+              <span>Preferences</span>
             </button>
 
             <button
@@ -384,32 +383,32 @@ export const App: React.FC = () => {
                 setActiveTab('profile');
                 window.location.hash = '#profile';
               }}
-              className={`w-full px-3 py-2.5 rounded-xl font-medium flex items-center gap-3 transition press-feedback ${
+              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
                 activeTab === 'profile'
-                  ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 font-semibold shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100'
+                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
+                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
               }`}
             >
-              <User className="w-4 h-4" />
-              <span>Reader Profile</span>
+              <User className="w-4 h-4 text-amber-400" />
+              <span>Reader Passport</span>
             </button>
           </nav>
 
           {/* Quick Access to Landing & Cloud Account */}
-          <div className="pt-2 border-t border-stone-200 dark:border-stone-800/80 space-y-1.5 text-xs">
+          <div className="pt-2 border-t border-amber-950/60 space-y-1.5 text-xs">
             {authUser ? (
-              <div className="p-2 bg-stone-200/50 dark:bg-stone-800/50 rounded-xl flex items-center justify-between">
+              <div className="p-2 bg-black/30 border border-amber-900/30 rounded-lg flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0 pr-1">
-                  <div className="w-6 h-6 rounded-lg bg-amber-600 text-white font-serif font-bold text-[10px] flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-md bg-amber-700 text-amber-100 font-serif font-bold text-[10px] flex items-center justify-center shrink-0">
                     {authUser.email?.slice(0, 2).toUpperCase() || 'U'}
                   </div>
-                  <span className="font-medium text-stone-700 dark:text-stone-300 truncate text-[11px]">
+                  <span className="font-medium text-amber-200 truncate text-[11px]">
                     {authUser.email}
                   </span>
                 </div>
                 <button
                   onClick={handleSignOut}
-                  className="p-1.5 text-stone-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition active:scale-[0.97]"
+                  className="p-1.5 text-amber-400 hover:text-red-400 hover:bg-red-950/30 rounded transition active:scale-[0.97]"
                   title="Sign Out"
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -418,37 +417,37 @@ export const App: React.FC = () => {
             ) : (
               <button
                 onClick={() => navigateTo('auth', false)}
-                className="w-full px-3 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100 font-medium flex items-center gap-2.5 transition press-feedback"
+                className="w-full px-3 py-2 rounded-lg text-amber-200/80 hover:bg-black/20 hover:text-amber-100 font-medium flex items-center gap-2.5 transition press-feedback"
               >
-                <User className="w-4 h-4 text-amber-600" />
+                <User className="w-4 h-4 text-amber-400" />
                 <span>Sign In to Account</span>
               </button>
             )}
 
             <button
               onClick={() => navigateTo('landing')}
-              className="w-full px-3 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100 font-medium flex items-center gap-2.5 transition press-feedback"
+              className="w-full px-3 py-2 rounded-lg text-amber-200/80 hover:bg-black/20 hover:text-amber-100 font-medium flex items-center gap-2.5 transition press-feedback"
             >
-              <Compass className="w-4 h-4 text-amber-600" />
+              <Compass className="w-4 h-4 text-amber-400" />
               <span>Product Tour</span>
             </button>
           </div>
         </div>
 
         {/* Footer info in desktop sidebar */}
-        <div className="px-3 py-2 text-[10px] text-stone-400 border-t border-stone-200 dark:border-stone-800/80 flex items-center justify-between">
+        <div className="px-3 py-2 text-[10px] text-amber-400/60 border-t border-amber-950/60 flex items-center justify-between">
           <div>
-            <p>Personal &amp; Offline First</p>
-            <p className="font-mono mt-0.5">v0.1.0</p>
+            <p className="font-serif">Personal Library</p>
+            <p className="font-mono mt-0.5 text-amber-500/70">v0.1.0</p>
           </div>
           <button
             onClick={() => {
               window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
             }}
-            className="px-2 py-1 bg-stone-200/60 dark:bg-stone-800/60 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 rounded-lg flex items-center gap-1 transition"
+            className="px-2 py-1 bg-black/30 hover:bg-black/50 text-amber-200 rounded border border-amber-900/40 flex items-center gap-1 transition"
             title="Keyboard Shortcuts (?)"
           >
-            <Keyboard className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+            <Keyboard className="w-3 h-3 text-amber-400" />
             <kbd className="font-mono text-[9px] font-bold">?</kbd>
           </button>
         </div>

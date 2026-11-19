@@ -51,10 +51,10 @@ describe('React View Component Smoke Tests', () => {
       <LandingPage onEnterApp={() => {}} onOpenAuth={() => {}} />
     );
     expect(html).toContain('Vigilant Memory');
-    expect(html).toContain('The tactile dignity of physical books');
-    expect(html).toContain('Dual-Anchor Highlighting');
-    expect(html).toContain('Whispersync Protocol');
-    expect(html).toContain('The Bookshelf');
+    expect(html).toContain('Pencil in the Margins');
+    expect(html).toContain('The Bookmark Ribbon');
+    expect(html).toContain('Your Private Study');
+    expect(html).toContain('The Personal Bookshelf');
   });
 
   it('renders AuthPage with Sign In and Create Account options', () => {

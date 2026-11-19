@@ -7,10 +7,8 @@ import { getSupabaseClient } from '../../sync/supabase-client';
 import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 import type { ThemeName } from '../../types/domain';
 import { AnimatedCounter } from '../ui/animated-counter';
-import { SpotlightCard } from '../ui/spotlight-card';
 import {
   Shield,
-  Sparkles,
   BookOpen,
   Flame,
   BookmarkPlus,
@@ -264,8 +262,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {initials}
               </div>
             </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-600 border-2 border-stone-900 flex items-center justify-center text-white shadow-xs">
-              <Sparkles className="w-3 h-3" />
+            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-700 border-2 border-stone-900 flex items-center justify-center text-amber-100 shadow-xs">
+              <Feather className="w-3 h-3" />
             </div>
           </div>
 
@@ -367,7 +365,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => onNavigateToAuth(false)}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white shadow-md transition active:scale-[0.97] flex items-center gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <BookOpen className="w-3.5 h-3.5" />
                 <span>Sign In for Cloud</span>
               </button>
             )}
@@ -375,78 +373,78 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Key Vital Statistics (Skiper UI Spotlight + Animated Counters) */}
+      {/* Key Vital Statistics (Classic Parchment & Wood Library Plaques) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Books Card */}
-        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
-            <span className="text-xs font-medium">Active Library</span>
-            <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/80 dark:bg-stone-900/80 border border-[#E2D5BE] dark:border-stone-800 flex flex-col justify-between shadow-xs transition-transform duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+            <span className="text-xs font-serif font-semibold">Active Library</span>
+            <BookOpen className="w-4 h-4 text-amber-700 dark:text-amber-400" />
           </div>
-          <div className="relative z-1">
+          <div>
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               <AnimatedCounter value={activeBooks.length} />
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-serif">
               {completedBooks.length} read, {readingBooks.length} active ({completionRate}%)
             </p>
           </div>
-        </SpotlightCard>
+        </div>
 
         {/* Reading Time Card */}
-        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
-            <span className="text-xs font-medium">Immersion Time</span>
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/80 dark:bg-stone-900/80 border border-[#E2D5BE] dark:border-stone-800 flex flex-col justify-between shadow-xs transition-transform duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+            <span className="text-xs font-serif font-semibold">Immersion Time</span>
+            <Clock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
           </div>
-          <div className="relative z-1">
+          <div>
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               <AnimatedCounter value={Number(totalHours)} decimals={1} /> <span className="text-sm font-sans font-normal text-stone-500">hrs</span>
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate font-serif">
               <AnimatedCounter value={stats.totalWordsRead} /> words explored
             </p>
           </div>
-        </SpotlightCard>
+        </div>
 
         {/* Reading Streak Card */}
-        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
-            <span className="text-xs font-medium">Reading Streak</span>
-            <Flame className="w-4 h-4 text-amber-500 fill-amber-500 group-hover:scale-115 transition-transform duration-200" />
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/80 dark:bg-stone-900/80 border border-[#E2D5BE] dark:border-stone-800 flex flex-col justify-between shadow-xs transition-transform duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+            <span className="text-xs font-serif font-semibold">Reading Streak</span>
+            <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <div className="relative z-1">
+          <div>
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               <AnimatedCounter value={stats.currentStreak} /> <span className="text-sm font-sans font-normal text-stone-500">days</span>
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 font-serif">
               Personal best: {stats.longestStreak} days
             </p>
           </div>
-        </SpotlightCard>
+        </div>
 
         {/* Vocabulary Bank Card */}
-        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
-            <span className="text-xs font-medium">Lexicon Bank</span>
-            <BookmarkPlus className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
+        <div className="p-4 sm:p-5 rounded-2xl bg-white/80 dark:bg-stone-900/80 border border-[#E2D5BE] dark:border-stone-800 flex flex-col justify-between shadow-xs transition-transform duration-200 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+            <span className="text-xs font-serif font-semibold">Lexicon Bank</span>
+            <BookmarkPlus className="w-4 h-4 text-amber-700 dark:text-amber-400" />
           </div>
-          <div className="relative z-1">
+          <div>
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               <AnimatedCounter value={vocabItems.length} />
             </div>
-            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate font-serif">
               <AnimatedCounter value={annotations.length} /> marginal notes taken
             </p>
           </div>
-        </SpotlightCard>
+        </div>
       </div>
 
       {/* Reading Goal Progress Bar */}
       <div className="p-5 rounded-3xl bg-stone-100/50 dark:bg-stone-800/30 border border-stone-200/80 dark:border-stone-800 space-y-3">
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span className="font-semibold text-stone-800 dark:text-stone-200">
               Today's Reading Target
             </span>
@@ -646,7 +644,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               onClick={() => onNavigateToAuth(false)}
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition active:scale-[0.97] flex items-center justify-center gap-1.5 shrink-0"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5" />
               <span>Sign In Now</span>
             </button>
           </div>

@@ -1,9 +1,14 @@
 /// <reference lib="webworker" />
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
+import { clientsClaim } from 'workbox-core';
 import { db } from './db/database';
 
 declare let self: ServiceWorkerGlobalScope;
+
+// Immediately activate new service worker and take control of all active tabs
+self.skipWaiting();
+clientsClaim();
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST || []);

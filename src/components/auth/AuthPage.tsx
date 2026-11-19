@@ -94,6 +94,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       return;
     }
 
+    if (isSignUp && password.trim().length < 8) {
+      setStatusMessage({ text: 'Password must be at least 8 characters long.', error: true });
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -104,13 +109,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         });
         if (error) throw error;
 
-        if (data.user) {
-          await upgradeGuestToAuthenticatedUser(data.user.id);
+        if (data.session) {
+          if (data.user) {
+            await upgradeGuestToAuthenticatedUser(data.user.id);
+          }
+          setStatusMessage({
+            text: 'Account created! Welcome to your synchronized library.',
+          });
+          setTimeout(() => onSuccess(), 800);
+        } else {
+          // Email confirmation is required by Supabase project settings
+          setStatusMessage({
+            text: 'Account created! A confirmation email has been sent. Please confirm your email, then sign in.',
+          });
+          setIsSignUp(false);
         }
-        setStatusMessage({
-          text: 'Account created! Please check your email inbox to confirm your account.',
-        });
-        setTimeout(() => onSuccess(), 1500);
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),

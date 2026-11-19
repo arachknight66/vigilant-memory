@@ -73,6 +73,24 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Listen for background service worker updates
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then((registration) => {
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                setSwUpdateAvailable(true);
+              }
+            });
+          }
+        });
+      });
+    }
+  }, []);
+
   // Ensure persistent device ID
   useEffect(() => {
     if (typeof window !== 'undefined') {

@@ -93,4 +93,54 @@ export class BookRepository {
       }
     });
   }
+
+  public static async restore(bookId: string): Promise<void> {
+    const book = await db.books.get(bookId);
+    if (!book) return;
+
+    const now = new Date().toISOString();
+    const hlc = getDefaultHlc().now();
+
+    await db.transaction('rw', [db.books, db.sync_outbox], async () => {
+      await (db.books as any).where('id').equals(bookId).modify({
+        deletedAt: null,
+        updatedAt: now,
+        hlc,
+      });
+
+      if (book.userId !== 'local') {
+        await db.sync_outbox.put({
+          entityType: 'books',
+          entityId: bookId,
+          hlc,
+          createdAt: now,
+        });
+      }
+    });
+  }
+
+  public static async hardDelete(bookId: string): Promise<void> {
+    const book = await db.books.get(bookId);
+    if (!book) return;
+
+    await db.transaction(
+      'rw',
+      [
+        db.books,
+        db.book_resources,
+        db.book_search_chunks,
+        db.device_reading_states,
+        db.annotations,
+        db.reading_sessions,
+      ],
+      async () => {
+        await db.books.delete(bookId);
+        await db.book_resources.where('bookId').equals(bookId).delete();
+        await db.book_search_chunks.where('bookId').equals(bookId).delete();
+        await db.device_reading_states.where('bookId').equals(bookId).delete();
+        await db.annotations.where('bookId').equals(bookId).delete();
+        await db.reading_sessions.where('bookId').equals(bookId).delete();
+      },
+    );
+  }
 }

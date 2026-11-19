@@ -27,6 +27,7 @@ import { TypographyDrawer } from './TypographyDrawer';
 import { TocDrawer } from './TocDrawer';
 import { AnnotationsDrawer } from './AnnotationsDrawer';
 import { SearchDrawer } from './SearchDrawer';
+import { KeyboardShortcutsModal } from '../common/KeyboardShortcutsModal';
 
 interface ReaderShellProps {
   bookId: string;
@@ -63,6 +64,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, onExit }) => {
   const [targetAnchor, setTargetAnchor] = useState<TextAnchor | null>(null);
   const [startAtBottom, setStartAtBottom] = useState<boolean>(false);
   const [activeSearchAnchor, setActiveSearchAnchor] = useState<TextAnchor | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
   const [metrics, setMetrics] = useState<ViewportMetrics>({
     currentPage: 0,
     totalPages: 1,
@@ -387,9 +389,18 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, onExit }) => {
         return;
       }
 
+      // Help Modal: '?' or Shift + '/'
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setShowShortcuts((prev) => !prev);
+        return;
+      }
+
       switch (e.key) {
         case 'Escape':
-          if (activeDrawer !== 'none' || selectionToolbar || dictionaryPopover || activeFootnote) {
+          if (showShortcuts) {
+            setShowShortcuts(false);
+          } else if (activeDrawer !== 'none' || selectionToolbar || dictionaryPopover || activeFootnote) {
             closeAllDrawersAndPopovers();
           } else {
             onExit();
@@ -445,6 +456,30 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, onExit }) => {
               setStartAtBottom(true);
             }
           }
+          break;
+        case '[':
+          e.preventDefault();
+          if (currentSpineIndex > 0) {
+            setCurrentSpineIndex(currentSpineIndex - 1);
+            setTargetAnchor(null);
+            setStartAtBottom(false);
+          }
+          break;
+        case ']':
+          e.preventDefault();
+          if (currentSpineIndex < (book?.spine.length || 0) - 1) {
+            setCurrentSpineIndex(currentSpineIndex + 1);
+            setTargetAnchor(null);
+            setStartAtBottom(false);
+          }
+          break;
+        case 'Home':
+          e.preventDefault();
+          viewportRef.current?.scrollToTop();
+          break;
+        case 'End':
+          e.preventDefault();
+          viewportRef.current?.scrollToBottom();
           break;
         case 'b':
         case 'B':
@@ -699,6 +734,12 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, onExit }) => {
         bookId={book.id}
         onSelectHit={handleSelectSearchHit}
         onClose={() => setActiveDrawer('none')}
+      />
+
+      <KeyboardShortcutsModal
+        isOpen={showShortcuts}
+        onClose={() => setShowShortcuts(false)}
+        context="reader"
       />
     </div>
   );

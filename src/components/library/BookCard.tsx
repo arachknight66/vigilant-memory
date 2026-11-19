@@ -5,11 +5,13 @@ import { BookOpen, CheckCircle, Clock, MoreVertical, Trash2, Edit3, Cloud } from
 interface BookCardProps {
   book: LocalBookRecord;
   index?: number;
+  isSelected?: boolean;
   isEditMode?: boolean;
   onOpen: (bookId: string) => void;
   onEditMetadata: (book: LocalBookRecord) => void;
   onStatusChange: (bookId: string, status: ReadingStatus) => void;
   onDelete: (bookId: string) => void;
+  onSelect?: () => void;
 }
 
 const CLOTH_PALETTES = [
@@ -60,11 +62,13 @@ const CLOTH_PALETTES = [
 export const BookCard: React.FC<BookCardProps> = ({
   book,
   index = 0,
+  isSelected = false,
   isEditMode = false,
   onOpen,
   onEditMetadata,
   onStatusChange,
   onDelete,
+  onSelect,
 }) => {
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,11 +104,23 @@ export const BookCard: React.FC<BookCardProps> = ({
     >
       {/* Physical Book Item */}
       <div
+        tabIndex={0}
         onClick={() => {
           if (!isEditMode) onOpen(book.id);
         }}
-        className={`ibooks-book-item relative cursor-pointer w-28 sm:w-34 md:w-38 lg:w-42 aspect-[2/3] rounded-[3px] ibooks-book-shadow ${
+        onFocus={onSelect}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setMenuOpen(true);
+          onSelect?.();
+        }}
+        className={`ibooks-book-item relative cursor-pointer w-28 sm:w-34 md:w-38 lg:w-42 aspect-[2/3] rounded-[3px] ibooks-book-shadow transition-all duration-200 outline-none ${
           isEditMode ? 'animate-pulse ring-2 ring-red-500 ring-offset-2' : ''
+        } ${
+          isSelected
+            ? 'ring-3 ring-amber-400 ring-offset-2 ring-offset-[#2c1407] shadow-[0_0_24px_rgba(245,158,11,0.7)] -translate-y-2 scale-[1.03] z-20'
+            : ''
         }`}
       >
         {/* Left 3D Spine Crease Highlight */}

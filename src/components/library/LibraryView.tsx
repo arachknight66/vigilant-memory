@@ -6,6 +6,8 @@ import { BookCard } from './BookCard';
 import { ImportDropzone } from './ImportDropzone';
 import { MetadataModal } from './MetadataModal';
 import { DuplicateModal } from './DuplicateModal';
+import { DeleteBookModal } from './DeleteBookModal';
+import { KeyboardShortcutsModal } from '../common/KeyboardShortcutsModal';
 import {
   Search,
   Plus,
@@ -19,6 +21,11 @@ import {
   Edit2,
   Check,
   X,
+  Keyboard,
+  RotateCcw,
+  MoreVertical,
+  Trash2,
+  Edit3,
 } from 'lucide-react';
 import type { ImportDuplicatePolicy } from '../../engine/importer';
 import type { ImportWorkerRequest, ImportWorkerResponse } from '../../workers/epub-import.worker';
@@ -72,8 +79,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
     return () => ro.disconnect();
   }, []);
 
-  // Modals
+  // Modals & Keyboard states
   const [editingBook, setEditingBook] = useState<LocalBookRecord | null>(null);
+  const [bookToDelete, setBookToDelete] = useState<LocalBookRecord | null>(null);
+  const [undoToast, setUndoToast] = useState<{ id: string; title: string } | null>(null);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [selectedBookIndex, setSelectedBookIndex] = useState<number | null>(null);
+  const [activeListMenuId, setActiveListMenuId] = useState<string | null>(null);
+
   const [duplicateData, setDuplicateData] = useState<{
     matchType: 'exact_hash' | 'fuzzy_metadata';
     existingBookId: string;
@@ -81,6 +94,43 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
     buffer: ArrayBuffer;
     fileName: string;
   } | null>(null);
+
+  // Auto-dismiss undo toast after 6 seconds
+  useEffect(() => {
+    if (!undoToast) return;
+    const timer = setTimeout(() => {
+      setUndoToast(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [undoToast]);
+
+  // Handle confirming book deletion
+  const handleConfirmDelete = async (bookId: string, permanent: boolean) => {
+    const book = books.find((b) => b.id === bookId);
+    if (!book) return;
+
+    if (permanent) {
+      await BookRepository.hardDelete(bookId);
+    } else {
+      await BookRepository.softDelete(bookId);
+    }
+
+    setBookToDelete(null);
+
+    if (!permanent) {
+      setUndoToast({
+        id: bookId,
+        title: book.metadataOverrides.title || book.title,
+      });
+    }
+  };
+
+  // Handle undoing soft delete
+  const handleUndoDelete = async () => {
+    if (!undoToast) return;
+    await BookRepository.restore(undoToast.id);
+    setUndoToast(null);
+  };
 
   // Handle loading sample classic books
   const handleLoadClassics = async () => {
@@ -133,6 +183,167 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
         return 0;
     }
   });
+
+  // Desktop Keyboard Shortcuts & Navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // If focused inside text input or textarea, handle Esc then exit
+      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
+        if (e.key === 'Escape') {
+          (e.target as HTMLElement).blur();
+          setShowSearchInput(false);
+          setSearchQuery('');
+        }
+        return;
+      }
+
+      // If a modal is open, do not intercept book navigation
+      if (bookToDelete || editingBook || duplicateData || showImport) {
+        return;
+      }
+
+      // Help Modal: '?' or Shift + '/'
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setShowShortcutsModal((prev) => !prev);
+        return;
+      }
+
+      if (showShortcutsModal) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setShowShortcutsModal(false);
+        }
+        return;
+      }
+
+      // Focus search: '/' or Cmd+K / Ctrl+K
+      if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        setShowSearchInput(true);
+        return;
+      }
+
+      if (sortedBooks.length === 0) return;
+
+      switch (e.key) {
+        case 'ArrowRight':
+          e.preventDefault();
+          setSelectedBookIndex((prev) =>
+            prev === null ? 0 : Math.min(sortedBooks.length - 1, prev + 1)
+          );
+          break;
+
+        case 'ArrowLeft':
+          e.preventDefault();
+          setSelectedBookIndex((prev) =>
+            prev === null ? 0 : Math.max(0, prev - 1)
+          );
+          break;
+
+        case 'ArrowDown':
+          e.preventDefault();
+          if (isGridView) {
+            setSelectedBookIndex((prev) =>
+              prev === null ? 0 : Math.min(sortedBooks.length - 1, prev + columns)
+            );
+          } else {
+            setSelectedBookIndex((prev) =>
+              prev === null ? 0 : Math.min(sortedBooks.length - 1, prev + 1)
+            );
+          }
+          break;
+
+        case 'ArrowUp':
+          e.preventDefault();
+          if (isGridView) {
+            setSelectedBookIndex((prev) =>
+              prev === null ? 0 : Math.max(0, prev - columns)
+            );
+          } else {
+            setSelectedBookIndex((prev) =>
+              prev === null ? 0 : Math.max(0, prev - 1)
+            );
+          }
+          break;
+
+        case 'Enter':
+          if (selectedBookIndex !== null && sortedBooks[selectedBookIndex]) {
+            e.preventDefault();
+            onOpenBook(sortedBooks[selectedBookIndex].id);
+          }
+          break;
+
+        case 'Delete':
+        case 'Backspace':
+          if (selectedBookIndex !== null && sortedBooks[selectedBookIndex]) {
+            e.preventDefault();
+            setBookToDelete(sortedBooks[selectedBookIndex]);
+          }
+          break;
+
+        case 'e':
+        case 'E':
+          e.preventDefault();
+          setIsEditMode((prev) => !prev);
+          break;
+
+        case 'g':
+        case 'G':
+          e.preventDefault();
+          setIsGridView(true);
+          break;
+
+        case 'l':
+        case 'L':
+        case 'v':
+        case 'V':
+          e.preventDefault();
+          setIsGridView(false);
+          break;
+
+        case 'i':
+        case 'I':
+          e.preventDefault();
+          setShowImport((prev) => !prev);
+          break;
+
+        case 'c':
+        case 'C':
+          e.preventDefault();
+          setCollectionsOpen((prev) => !prev);
+          break;
+
+        case 'Escape':
+          if (collectionsOpen) setCollectionsOpen(false);
+          else if (isEditMode) setIsEditMode(false);
+          else if (showSearchInput) {
+            setShowSearchInput(false);
+            setSearchQuery('');
+          } else if (selectedBookIndex !== null) {
+            setSelectedBookIndex(null);
+          }
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    sortedBooks,
+    selectedBookIndex,
+    columns,
+    isGridView,
+    isEditMode,
+    showShortcutsModal,
+    collectionsOpen,
+    showSearchInput,
+    bookToDelete,
+    editingBook,
+    duplicateData,
+    showImport,
+    onOpenBook,
+  ]);
 
   // Handle duplicate policy resolution from modal
   const handleResolveDuplicate = (policy: ImportDuplicatePolicy) => {
@@ -212,6 +423,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-900" />
             <span className="hidden lg:inline">{isSeeding ? 'Loading...' : 'Classics'}</span>
+          </button>
+
+          {/* Shortcuts Help Button (Desktop) */}
+          <button
+            onClick={() => setShowShortcutsModal(true)}
+            className="hidden md:flex ibooks-btn px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold items-center gap-1.5 shadow-sm"
+            title="Keyboard Shortcuts (?)"
+          >
+            <Keyboard className="w-3.5 h-3.5 text-stone-800" />
+            <span className="hidden xl:inline">Shortcuts</span>
+            <kbd className="text-[10px] bg-stone-900/15 border border-amber-950/20 px-1 rounded font-mono text-stone-800 font-bold">?</kbd>
           </button>
 
           {/* Collections Dropdown */}
@@ -410,6 +632,16 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
               </>
             )}
           </button>
+
+          {/* Desktop Shortcuts Help */}
+          <button
+            onClick={() => setShowShortcutsModal(true)}
+            className="ibooks-btn px-2 py-1.5 rounded-lg text-xs font-semibold hidden sm:flex items-center gap-1 shadow-sm"
+            title="Keyboard Shortcuts (?)"
+          >
+            <Keyboard className="w-3.5 h-3.5 text-stone-800" />
+            <kbd className="text-[10px] bg-stone-900/30 px-1 py-0.5 rounded font-mono font-bold leading-none">?</kbd>
+          </button>
         </div>
       </header>
 
@@ -448,17 +680,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
               >
                 {/* Row of Books standing on the shelf plane */}
                 <div className="flex items-end justify-around px-4 sm:px-10 z-10 min-h-[185px] sm:min-h-[225px] md:min-h-[255px]">
-                  {row.map((book, bookIdx) =>
-                    book ? (
+                  {row.map((book, bookIdx) => {
+                    const overallIndex = rowIndex * columns + bookIdx;
+                    return book ? (
                       <BookCard
                         key={book.id}
                         book={book}
-                        index={rowIndex * columns + bookIdx}
+                        index={overallIndex}
+                        isSelected={selectedBookIndex === overallIndex}
                         isEditMode={isEditMode}
                         onOpen={onOpenBook}
+                        onSelect={() => setSelectedBookIndex(overallIndex)}
                         onEditMetadata={(b) => setEditingBook(b)}
                         onStatusChange={(id, st) => BookRepository.updateReadingStatus(id, st)}
-                        onDelete={(id) => BookRepository.softDelete(id)}
+                        onDelete={() => setBookToDelete(book)}
                       />
                     ) : (
                       /* Empty slot placeholder keeps book alignment even across rows */
@@ -466,8 +701,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                         key={`empty-${bookIdx}`}
                         className="w-28 sm:w-34 md:w-38 lg:w-42 invisible select-none pointer-events-none"
                       />
-                    )
-                  )}
+                    );
+                  })}
                 </div>
 
                 {/* Empty State Plaque on the 2nd shelf if no books exist */}
@@ -525,13 +760,39 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
               </div>
 
               <div className="divide-y divide-amber-900/10">
-                {sortedBooks.map((book) => (
+                {sortedBooks.map((book, idx) => (
                   <div
                     key={book.id}
-                    onClick={() => onOpenBook(book.id)}
-                    className="p-4 hover:bg-amber-900/5 transition cursor-pointer flex items-center justify-between"
+                    onClick={() => {
+                      if (!isEditMode) onOpenBook(book.id);
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setActiveListMenuId(activeListMenuId === book.id ? null : book.id);
+                      setSelectedBookIndex(idx);
+                    }}
+                    className={`relative p-3.5 sm:p-4 hover:bg-amber-900/5 transition cursor-pointer flex items-center justify-between group ${
+                      selectedBookIndex === idx
+                        ? 'bg-amber-800/15 ring-2 ring-inset ring-amber-600/70'
+                        : ''
+                    }`}
                   >
-                    <div className="flex items-center gap-4 min-w-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      {/* Edit Mode Delete Badge */}
+                      {isEditMode && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBookToDelete(book);
+                          }}
+                          aria-label="Remove book"
+                          className="w-6 h-6 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shrink-0 shadow-sm transition animate-pulse"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 stroke-[2.5]" />
+                        </button>
+                      )}
+
                       <div className="w-10 h-14 bg-stone-800 rounded-xs shrink-0 overflow-hidden shadow-xs">
                         {book.coverThumbnail ? (
                           <img
@@ -555,11 +816,88 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-6 shrink-0 text-xs">
-                      <span className="capitalize text-stone-600">{book.readingStatus}</span>
+                    <div className="flex items-center gap-4 sm:gap-6 shrink-0 text-xs">
+                      <span className="capitalize text-stone-600 hidden sm:inline">{book.readingStatus}</span>
                       <span className="font-mono text-stone-800 font-bold">
                         {book.canonicalPosition?.progressPercentage || 0}%
                       </span>
+
+                      {/* List Item Options Menu */}
+                      <div className="relative">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveListMenuId(activeListMenuId === book.id ? null : book.id);
+                            setSelectedBookIndex(idx);
+                          }}
+                          aria-label="Options"
+                          className="p-1 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-amber-900/10 transition"
+                        >
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+
+                        {activeListMenuId === book.id && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-40"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveListMenuId(null);
+                              }}
+                            />
+                            <div
+                              className="absolute right-0 top-full mt-1 w-48 bg-stone-900/95 border border-amber-900/50 rounded-xl shadow-2xl p-1 z-50 text-stone-200 text-xs backdrop-blur-md animate-modal"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="px-2.5 py-1.5 border-b border-stone-800 text-[11px] font-serif font-bold text-amber-200/90 truncate">
+                                {book.metadataOverrides.title || book.title}
+                              </div>
+                              <div className="py-1">
+                                <button
+                                  onClick={() => {
+                                    BookRepository.updateReadingStatus(book.id, 'reading');
+                                    setActiveListMenuId(null);
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-900/40 hover:text-amber-200 flex items-center gap-2"
+                                >
+                                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                                  <span>Mark Reading</span>
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    BookRepository.updateReadingStatus(book.id, 'completed');
+                                    setActiveListMenuId(null);
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-emerald-900/40 hover:text-emerald-200 flex items-center gap-2"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                  <span>Mark Finished</span>
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setEditingBook(book);
+                                    setActiveListMenuId(null);
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-stone-800 hover:text-stone-100 flex items-center gap-2"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5 text-stone-400" />
+                                  <span>Edit Metadata</span>
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setActiveListMenuId(null);
+                                    setBookToDelete(book);
+                                  }}
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-950/60 text-red-400 flex items-center gap-2"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Remove Book</span>
+                                </button>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -568,6 +906,39 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {bookToDelete && (
+        <DeleteBookModal
+          book={bookToDelete}
+          isOpen={!!bookToDelete}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setBookToDelete(null)}
+        />
+      )}
+
+      {/* Keyboard Shortcuts Cheat Sheet */}
+      <KeyboardShortcutsModal
+        isOpen={showShortcutsModal}
+        onClose={() => setShowShortcutsModal(false)}
+        context="library"
+      />
+
+      {/* Undo Delete Toast */}
+      {undoToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 bg-stone-900/95 border border-amber-900/60 rounded-2xl shadow-2xl text-xs text-stone-200 backdrop-blur-md animate-in slide-in-from-bottom-4">
+          <span className="truncate max-w-xs sm:max-w-md">
+            Removed <strong className="text-amber-200">"{undoToast.title}"</strong> from library.
+          </span>
+          <button
+            onClick={handleUndoDelete}
+            className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold flex items-center gap-1.5 transition press-feedback shadow-xs shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Undo</span>
+          </button>
+        </div>
+      )}
 
       {/* Edit Metadata Modal */}
       {editingBook && (

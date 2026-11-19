@@ -25,7 +25,7 @@ export type MainTab = 'library' | 'vocabulary' | 'analytics' | 'settings';
 export type AppView = 'app' | 'landing' | 'auth' | '404';
 
 export const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<AppView>('app');
+  const [currentView, setCurrentView] = useState<AppView>('landing');
   const [isSignUpMode, setIsSignUpMode] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<MainTab>('library');
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
@@ -58,12 +58,13 @@ export const App: React.FC = () => {
         setIsSignUpMode(true);
       } else if (hash === '#404') {
         setCurrentView('404');
-      } else {
+      } else if (hash) {
+        // If a hash exists that isn't one of the special ones, assume it's app content
         setCurrentView('app');
         if (hash === '#vocabulary') setActiveTab('vocabulary');
         else if (hash === '#analytics') setActiveTab('analytics');
         else if (hash === '#settings') setActiveTab('settings');
-        else if (hash === '#library') setActiveTab('library');
+        else setActiveTab('library');
       }
     };
 

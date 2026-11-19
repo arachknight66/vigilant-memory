@@ -54,7 +54,7 @@ export const DeleteBookModal: React.FC<DeleteBookModalProps> = ({
 
       {/* Modal Card */}
       <div
-        className="relative w-full max-w-md bg-stone-900 border border-red-900/40 rounded-3xl shadow-2xl overflow-hidden z-10 animate-modal text-stone-100 flex flex-col"
+        className="relative w-full max-w-md bg-stone-900/95 border border-stone-800 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.75)] backdrop-blur-xl overflow-hidden z-10 animate-modal text-stone-100 flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Ribbon */}

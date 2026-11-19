@@ -97,7 +97,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
 
       {/* Modal Dialog */}
       <div
-        className="relative w-full max-w-2xl bg-stone-900 border border-amber-900/50 rounded-3xl shadow-2xl overflow-hidden z-10 animate-modal text-stone-100 flex flex-col max-h-[88vh]"
+        className="relative w-full max-w-2xl bg-stone-900/95 border border-stone-800 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.75)] backdrop-blur-xl overflow-hidden z-10 animate-modal text-stone-100 flex flex-col max-h-[88vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

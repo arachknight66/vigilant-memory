@@ -453,7 +453,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                   className="fixed inset-0 z-40"
                   onClick={() => setCollectionsOpen(false)}
                 />
-                <div className="absolute left-0 mt-1.5 w-48 bg-stone-900/95 border border-amber-900/40 rounded-xl shadow-2xl p-1.5 z-50 text-stone-200 text-xs backdrop-blur-md animate-modal">
+                <div className="absolute left-0 mt-1.5 w-48 bg-stone-900/95 border border-amber-900/40 rounded-xl shadow-2xl p-1.5 z-50 text-stone-200 text-xs backdrop-blur-md animate-popover origin-top-left">
                   <div className="px-2.5 py-1 text-[10px] font-bold text-amber-300 uppercase tracking-wider">
                     Collections
                   </div>
@@ -462,7 +462,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                       setStatusFilter('all');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
                       statusFilter === 'all'
                         ? 'bg-amber-700/50 text-amber-100 font-semibold'
                         : 'hover:bg-stone-800 text-stone-300'
@@ -477,7 +477,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                       setStatusFilter('reading');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
                       statusFilter === 'reading'
                         ? 'bg-amber-700/50 text-amber-100 font-semibold'
                         : 'hover:bg-stone-800 text-stone-300'
@@ -497,7 +497,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                       setStatusFilter('unread');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
                       statusFilter === 'unread'
                         ? 'bg-amber-700/50 text-amber-100 font-semibold'
                         : 'hover:bg-stone-800 text-stone-300'
@@ -517,7 +517,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
                       setStatusFilter('completed');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
                       statusFilter === 'completed'
                         ? 'bg-amber-700/50 text-amber-100 font-semibold'
                         : 'hover:bg-stone-800 text-stone-300'

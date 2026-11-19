@@ -59,11 +59,11 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         left: `${Math.max(16, Math.min(window.innerWidth - 320, x - 140))}px`,
         top: `${Math.max(16, y - 56)}px`,
       }}
-      className="fixed z-50 bg-stone-900 text-stone-100 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1.5 border border-stone-700 animate-popover"
+      className="fixed z-50 bg-stone-900/95 text-stone-100 rounded-xl shadow-2xl p-1.5 flex flex-col gap-1.5 border border-stone-700/80 backdrop-blur-md animate-popover origin-bottom"
     >
       <div className="flex items-center gap-1.5">
         {/* Color Swatches */}
-        <div className="flex items-center gap-1 px-1 border-r border-stone-700">
+        <div className="flex items-center gap-1 px-1 border-r border-stone-700/80">
           {HIGHLIGHT_COLORS.map((color) => (
             <button
               key={color}
@@ -71,7 +71,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
                 onSelectColor(color);
                 if (!isEditingNote) onClose();
               }}
-              className={`w-6 h-6 rounded-full border transition transform hover:scale-110 flex items-center justify-center ${
+              className={`w-6 h-6 rounded-full border transition transform hover:scale-110 active:scale-90 press-feedback flex items-center justify-center ${
                 COLOR_SWATCH_CLASSES[color]
               } ${existingColor === color ? 'ring-2 ring-white ring-offset-1 ring-offset-stone-900' : ''}`}
               aria-label={`Highlight ${color}`}
@@ -84,7 +84,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         {/* Note Action */}
         <button
           onClick={() => setIsEditingNote(!isEditingNote)}
-          className={`p-1.5 rounded-lg hover:bg-stone-800 transition ${
+          className={`p-1.5 rounded-lg hover:bg-stone-800 transition active:scale-[0.92] press-feedback ${
             isEditingNote ? 'text-amber-400 bg-stone-800' : 'text-stone-300'
           }`}
           title="Add Note"
@@ -95,7 +95,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         {/* Define Word Action */}
         <button
           onClick={onDefine}
-          className="p-1.5 text-stone-300 hover:text-stone-100 hover:bg-stone-800 rounded-lg transition"
+          className="p-1.5 text-stone-300 hover:text-stone-100 hover:bg-stone-800 rounded-lg transition active:scale-[0.92] press-feedback"
           title="Define Word"
         >
           <BookOpen className="w-4 h-4" />
@@ -104,7 +104,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         {/* Copy Text Action */}
         <button
           onClick={handleCopy}
-          className="p-1.5 text-stone-300 hover:text-stone-100 hover:bg-stone-800 rounded-lg transition"
+          className="p-1.5 text-stone-300 hover:text-stone-100 hover:bg-stone-800 rounded-lg transition active:scale-[0.92] press-feedback"
           title="Copy Text"
         >
           {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -117,7 +117,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
               onDelete();
               onClose();
             }}
-            className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-stone-800 rounded-lg transition"
+            className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-stone-800 rounded-lg transition active:scale-[0.92] press-feedback"
             title="Delete Highlight"
           >
             <Trash2 className="w-4 h-4" />

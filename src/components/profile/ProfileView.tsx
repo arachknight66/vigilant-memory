@@ -376,12 +376,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Key Vital Statistics (Emil Kowalski Tactile Stat Cards) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Books Card */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-stone-100/60 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col justify-between transition-colors">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Active Library</span>
-            <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
           </div>
-          <div>
+          <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               {activeBooks.length}
             </div>
@@ -392,12 +393,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* Reading Time Card */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-stone-100/60 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col justify-between transition-colors">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Immersion Time</span>
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
           </div>
-          <div>
+          <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               {totalHours} <span className="text-sm font-sans font-normal text-stone-500">hrs</span>
             </div>
@@ -408,12 +410,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* Reading Streak Card */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-stone-100/60 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col justify-between transition-colors">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Reading Streak</span>
-            <Flame className="w-4 h-4 text-amber-500 fill-amber-500" />
+            <Flame className="w-4 h-4 text-amber-500 fill-amber-500 group-hover:scale-115 transition-transform duration-200" />
           </div>
-          <div>
+          <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               {stats.currentStreak} <span className="text-sm font-sans font-normal text-stone-500">days</span>
             </div>
@@ -424,12 +427,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* Vocabulary Bank Card */}
-        <div className="p-4 sm:p-5 rounded-3xl bg-stone-100/60 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800/80 flex flex-col justify-between transition-colors">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2">
+        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Lexicon Bank</span>
-            <BookmarkPlus className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <BookmarkPlus className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
           </div>
-          <div>
+          <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
               {vocabItems.length}
             </div>

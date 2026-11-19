@@ -196,7 +196,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               setIsSignUp(false);
               setStatusMessage(null);
             }}
-            className={`flex-1 py-1.5 rounded-lg transition ${
+            className={`flex-1 py-1.5 rounded-lg transition active:scale-[0.98] ${
               !isSignUp
                 ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
                 : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -210,7 +210,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               setIsSignUp(true);
               setStatusMessage(null);
             }}
-            className={`flex-1 py-1.5 rounded-lg transition ${
+            className={`flex-1 py-1.5 rounded-lg transition active:scale-[0.98] ${
               isSignUp
                 ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
                 : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
@@ -253,7 +253,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="reader@domain.com"
-                className="w-full pl-9 pr-3 py-2.5 bg-stone-100/70 dark:bg-stone-900/70 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500 transition"
+                className="w-full pl-9 pr-3 py-2.5 bg-stone-100/70 dark:bg-stone-900/70 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all duration-150"
               />
             </div>
           </div>
@@ -271,7 +271,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={isSignUp ? 'At least 8 characters' : 'Enter your password'}
-                className="w-full pl-9 pr-9 py-2.5 bg-stone-100/70 dark:bg-stone-900/70 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500 transition"
+                className="w-full pl-9 pr-9 py-2.5 bg-stone-100/70 dark:bg-stone-900/70 border border-stone-300 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all duration-150"
               />
               <button
                 type="button"

@@ -42,9 +42,10 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
     <footer className="fixed bottom-0 inset-x-0 z-30 pointer-events-none pb-[env(safe-area-inset-bottom,0px)]">
       {/* Expanded scrubber when chrome is visible */}
       <div
-        className={`pointer-events-auto bg-stone-50/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] transition-all duration-300 ease-in-out ${
+        className={`pointer-events-auto bg-stone-50/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200/80 dark:border-stone-800/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] transition-[transform,opacity] duration-200 ${
           isChromeVisible ? 'translate-y-0 opacity-100 shadow-lg' : 'translate-y-full opacity-0'
         }`}
+        style={{ transitionTimingFunction: 'var(--ease-out)' }}
       >
         <div className="max-w-xl mx-auto space-y-3">
           {/* Navigation Back-Stack Pill */}
@@ -53,7 +54,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
               {canGoBack && (
                 <button
                   onClick={onPopBack}
-                  className="px-3 py-1 bg-stone-200/80 dark:bg-stone-800/80 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-full text-xs font-medium flex items-center gap-1.5 transition"
+                  className="px-3 py-1 bg-stone-200/80 dark:bg-stone-800/80 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-full text-xs font-medium flex items-center gap-1.5 transition active:scale-[0.96] press-feedback shadow-xs"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Back to {backStackLabel || 'previous'}</span>
@@ -62,7 +63,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
               {canGoForward && (
                 <button
                   onClick={onPopForward}
-                  className="px-3 py-1 bg-stone-200/80 dark:bg-stone-800/80 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-full text-xs font-medium flex items-center gap-1.5 transition"
+                  className="px-3 py-1 bg-stone-200/80 dark:bg-stone-800/80 hover:bg-stone-300 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-full text-xs font-medium flex items-center gap-1.5 transition active:scale-[0.96] press-feedback shadow-xs"
                 >
                   <span>Forward</span>
                   <RotateCw className="w-3.5 h-3.5" />
@@ -95,7 +96,7 @@ export const ReaderFooter: React.FC<ReaderFooterProps> = ({
                   setSliderVal(null);
                 }
               }}
-              className="w-full accent-amber-600 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-lg appearance-none cursor-pointer"
+              className="reader-scrubber w-full cursor-pointer"
             />
           </div>
         </div>

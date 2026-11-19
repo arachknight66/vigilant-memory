@@ -350,10 +350,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
     if (!duplicateData) return;
 
     const { buffer, fileName, existingBookId } = duplicateData;
-    const worker = new Worker(
-      new URL('../../workers/epub-import.worker.ts', import.meta.url),
-      { type: 'module' },
-    );
+    const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
 
     const requestId = crypto.randomUUID();
     worker.onmessage = (e: MessageEvent<ImportWorkerResponse>) => {

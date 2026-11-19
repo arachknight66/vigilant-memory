@@ -73,9 +73,13 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Listen for background service worker updates
+  // Register service worker and listen for background updates
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+        console.warn('Service Worker registration skipped:', err);
+      });
+
       navigator.serviceWorker.ready.then((registration) => {
         registration.addEventListener('updatefound', () => {
           const newWorker = registration.installing;

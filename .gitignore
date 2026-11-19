@@ -1,6 +1,8 @@
 node_modules
 dist
 dev-dist
+.next
+out
 coverage
 playwright-report
 test-results

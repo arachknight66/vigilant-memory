@@ -15,8 +15,14 @@ export function getSupabaseCredentials(): { url: string; anonKey: string } | nul
     localKey = localStorage.getItem('vigilant_supabase_anon_key') || '';
   }
 
-  const envUrl = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_SUPABASE_URL : undefined;
-  const envKey = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_SUPABASE_ANON_KEY : undefined;
+  const envUrl =
+    (typeof process !== 'undefined'
+      ? process.env?.NEXT_PUBLIC_SUPABASE_URL || process.env?.VITE_SUPABASE_URL
+      : undefined) || (typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_SUPABASE_URL : undefined);
+  const envKey =
+    (typeof process !== 'undefined'
+      ? process.env?.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env?.VITE_SUPABASE_ANON_KEY
+      : undefined) || (typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_SUPABASE_ANON_KEY : undefined);
 
   const url = localUrl || envUrl || DEFAULT_SUPABASE_URL;
   const anonKey = localKey || envKey || DEFAULT_SUPABASE_ANON_KEY;

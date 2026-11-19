@@ -46,11 +46,8 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
         const buffer = await file.arrayBuffer();
         const requestId = crypto.randomUUID();
 
-        // Spawn Web Worker
-        const worker = new Worker(
-          new URL('../../workers/epub-import.worker.ts', import.meta.url),
-          { type: 'module' },
-        );
+        // Spawn Web Worker from static bundle
+        const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
 
         worker.onmessage = (e: MessageEvent<ImportWorkerResponse>) => {
           const res = e.data;

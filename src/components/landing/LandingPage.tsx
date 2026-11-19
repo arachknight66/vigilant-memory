@@ -7,11 +7,15 @@ import {
   Sun,
   Moon,
   Coffee,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 
 interface LandingPageProps {
   onEnterApp: () => void;
   onOpenAuth: (isSignUp?: boolean) => void;
+  isAuthenticated?: boolean;
+  onSignOut?: () => void;
 }
 
 interface SampleBook {
@@ -85,7 +89,12 @@ const SAMPLE_BOOKS: SampleBook[] = [
 type DeskTheme = 'vellum' | 'sepia' | 'midnight';
 type HighlightColor = 'amber' | 'rose' | 'emerald' | 'iris' | null;
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onEnterApp,
+  onOpenAuth,
+  isAuthenticated = false,
+  onSignOut,
+}) => {
   // Interactive desk state
   const [selectedBook, setSelectedBook] = useState<SampleBook>(SAMPLE_BOOKS[0]);
   const [deskTheme, setDeskTheme] = useState<DeskTheme>('vellum');
@@ -177,19 +186,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
 
           {/* Direct Actions */}
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => onOpenAuth(false)}
-              className="text-xs font-semibold px-3 py-1.5 text-[#5e564d] dark:text-[#b0a99f] hover:text-[#24211e] dark:hover:text-white transition press-feedback"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={onEnterApp}
-              className="text-xs font-semibold px-4 py-2 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl shadow-xs transition press-feedback flex items-center gap-1.5"
-            >
-              <span>Enter Library</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {isAuthenticated ? (
+              <>
+                <button
+                  onClick={onSignOut}
+                  className="text-xs font-semibold px-3 py-1.5 text-[#5e564d] dark:text-[#b0a99f] hover:text-red-500 transition press-feedback flex items-center gap-1.5"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+                <button
+                  onClick={onEnterApp}
+                  className="text-xs font-semibold px-4 py-2 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl shadow-xs transition press-feedback flex items-center gap-1.5"
+                >
+                  <span>Open Library</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => onOpenAuth(false)}
+                  className="text-xs font-semibold px-3 py-1.5 text-[#5e564d] dark:text-[#b0a99f] hover:text-[#24211e] dark:hover:text-white transition press-feedback"
+                >
+                  Sign In
+                </button>
+                <button
+                  onClick={() => onOpenAuth(true)}
+                  className="text-xs font-semibold px-4 py-2 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl shadow-xs transition press-feedback flex items-center gap-1.5"
+                >
+                  <span>Create Account</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -206,18 +236,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
 
         <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
           <button
-            onClick={onEnterApp}
+            onClick={isAuthenticated ? onEnterApp : () => onOpenAuth(false)}
             className="px-6 py-3 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl font-semibold text-xs shadow-md transition press-feedback flex items-center gap-2"
           >
-            <BookOpen className="w-4 h-4" />
-            <span>Open Your Bookshelf</span>
+            {isAuthenticated ? <BookOpen className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            <span>{isAuthenticated ? 'Open Your Bookshelf' : 'Sign In to Access Bookshelf'}</span>
           </button>
-          <button
-            onClick={() => onOpenAuth(true)}
-            className="px-5 py-3 bg-[#ede7dc] hover:bg-[#e4ddce] dark:bg-[#202227] dark:hover:bg-[#272a31] text-[#3d372f] dark:text-[#dcd8ce] rounded-xl font-semibold text-xs transition press-feedback border border-[#d8cfbe] dark:border-[#343842]"
-          >
-            Connect Cloud Sync
-          </button>
+          {!isAuthenticated ? (
+            <button
+              onClick={() => onOpenAuth(true)}
+              className="px-5 py-3 bg-[#ede7dc] hover:bg-[#e4ddce] dark:bg-[#202227] dark:hover:bg-[#272a31] text-[#3d372f] dark:text-[#dcd8ce] rounded-xl font-semibold text-xs transition press-feedback border border-[#d8cfbe] dark:border-[#343842]"
+            >
+              Create Account
+            </button>
+          ) : (
+            <button
+              onClick={onSignOut}
+              className="px-5 py-3 bg-[#ede7dc] hover:bg-[#e4ddce] dark:bg-[#202227] dark:hover:bg-[#272a31] text-[#3d372f] dark:text-[#dcd8ce] rounded-xl font-semibold text-xs transition press-feedback border border-[#d8cfbe] dark:border-[#343842]"
+            >
+              Sign Out
+            </button>
+          )}
         </div>
       </section>
 
@@ -695,19 +734,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
             No mandatory registration, no subscription, and no telemetry.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              onClick={onEnterApp}
-              className="px-7 py-3.5 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl font-semibold text-xs shadow-md transition press-feedback flex items-center justify-center gap-2"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Enter Library as Guest</span>
-            </button>
-            <button
-              onClick={() => onOpenAuth(true)}
-              className="px-6 py-3.5 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700 rounded-xl font-semibold text-xs transition press-feedback border border-stone-300 dark:border-stone-700"
-            >
-              Set Up Device Sync
-            </button>
+            {isAuthenticated ? (
+              <button
+                onClick={onEnterApp}
+                className="px-7 py-3.5 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl font-semibold text-xs shadow-md transition press-feedback flex items-center justify-center gap-2"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Open Your Bookshelf</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => onOpenAuth(false)}
+                  className="px-7 py-3.5 bg-[#9a541b] hover:bg-[#834513] text-white rounded-xl font-semibold text-xs shadow-md transition press-feedback flex items-center justify-center gap-2"
+                >
+                  <Lock className="w-4 h-4" />
+                  <span>Sign In to Access Library</span>
+                </button>
+                <button
+                  onClick={() => onOpenAuth(true)}
+                  className="px-6 py-3.5 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-700 rounded-xl font-semibold text-xs transition press-feedback border border-stone-300 dark:border-stone-700"
+                >
+                  Create Account
+                </button>
+              </>
+            )}
           </div>
         </div>
       </section>

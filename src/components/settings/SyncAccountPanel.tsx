@@ -7,9 +7,13 @@ import {
 } from '../../sync/supabase-client';
 import { upgradeGuestToAuthenticatedUser } from '../../sync/guest-upgrade';
 import { db } from '../../db/database';
-import { Cloud, User, CheckCircle2, AlertCircle, Smartphone } from 'lucide-react';
+import { Cloud, User, CheckCircle2, AlertCircle, Smartphone, LogOut } from 'lucide-react';
 
-export const SyncAccountPanel: React.FC = () => {
+interface SyncAccountPanelProps {
+  onSignOut?: () => void;
+}
+
+export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut }) => {
   const [creds, setCreds] = useState(getSupabaseCredentials());
   const [urlInput, setUrlInput] = useState(creds?.url || '');
   const [keyInput, setKeyInput] = useState(creds?.anonKey || '');
@@ -101,6 +105,7 @@ export const SyncAccountPanel: React.FC = () => {
       await supabase.auth.signOut();
       setAuthUser(null);
       setStatusMessage({ text: 'Signed out.' });
+      onSignOut?.();
     }
   };
 
@@ -229,9 +234,10 @@ export const SyncAccountPanel: React.FC = () => {
                 </div>
                 <button
                   onClick={handleSignOut}
-                  className="px-3 py-1 bg-stone-200 hover:bg-stone-300 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-lg text-xs"
+                  className="px-3 py-1.5 bg-red-600/15 hover:bg-red-600 text-red-600 hover:text-white border border-red-500/30 rounded-lg text-xs font-semibold transition active:scale-[0.97] flex items-center gap-1.5"
                 >
-                  Sign Out
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
                 </button>
               </div>
 

@@ -64,7 +64,7 @@ describe('React View Component Smoke Tests', () => {
     expect(html).toContain('Sign In to Vigilant Memory');
     expect(html).toContain('Email Address');
     expect(html).toContain('Password');
-    expect(html).toContain('Continue as Offline Guest');
+    expect(html).toContain('Return to Landing Page');
   });
 
   it('renders NotFoundPage with 404 message and wayfinding buttons', () => {

@@ -10,6 +10,7 @@ import { ReaderShell } from './components/reader/ReaderShell';
 import { LandingPage } from './components/landing/LandingPage';
 import { AuthPage } from './components/auth/AuthPage';
 import { NotFoundPage } from './components/error/NotFoundPage';
+import { getSupabaseClient } from './sync/supabase-client';
 import type { TextAnchor } from './types/domain';
 import {
   BookOpen,
@@ -21,6 +22,7 @@ import {
   Compass,
   User,
   Keyboard,
+  LogOut,
 } from 'lucide-react';
 
 export type MainTab = 'library' | 'vocabulary' | 'analytics' | 'settings' | 'profile';
@@ -32,8 +34,44 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<MainTab>('library');
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [swUpdateAvailable, setSwUpdateAvailable] = useState(false);
+  const [authUser, setAuthUser] = useState<any | null>(null);
+  const [authInitialized, setAuthInitialized] = useState<boolean>(false);
 
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
+
+  // Check Supabase authentication session
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setAuthUser(null);
+      setAuthInitialized(true);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      setAuthUser(data.session?.user || null);
+      setAuthInitialized(true);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user || null;
+      setAuthUser(user);
+      setAuthInitialized(true);
+      if (!user) {
+        // Exit reader & library when signed out
+        setActiveBookId(null);
+        const currentHash = window.location.hash.toLowerCase();
+        if (currentHash !== '#landing' && currentHash !== '#welcome' && currentHash !== '#home') {
+          setCurrentView('landing');
+          window.location.hash = '#landing';
+        }
+      }
+    });
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
+  }, []);
 
   // Ensure persistent device ID
   useEffect(() => {
@@ -48,6 +86,8 @@ export const App: React.FC = () => {
 
   // Synchronize hash routing with state
   useEffect(() => {
+    if (!authInitialized) return;
+
     const handleHashChange = () => {
       const hash = window.location.hash.toLowerCase();
       // Root URL without hash, empty hash #, or landing aliases all default to landing page
@@ -62,7 +102,14 @@ export const App: React.FC = () => {
       } else if (hash === '#404') {
         setCurrentView('404');
       } else if (hash) {
-        // If a hash exists that isn't one of the special ones, assume it's app content
+        // Gated App Routes: Do not allow using the library without sign in!
+        if (!authUser) {
+          setCurrentView('auth');
+          setIsSignUpMode(false);
+          window.location.hash = '#auth';
+          return;
+        }
+
         setCurrentView('app');
         if (hash === '#vocabulary') setActiveTab('vocabulary');
         else if (hash === '#analytics') setActiveTab('analytics');
@@ -75,7 +122,7 @@ export const App: React.FC = () => {
     handleHashChange();
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [authInitialized, authUser]);
 
   // Sync theme with document element
   useEffect(() => {
@@ -148,12 +195,31 @@ export const App: React.FC = () => {
     setActiveBookId(bookId);
   };
 
+  const handleSignOut = async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    setActiveBookId(null);
+    setCurrentView('landing');
+    window.location.hash = '#landing';
+  };
+
   // View Routing: Landing Page
   if (currentView === 'landing') {
     return (
       <LandingPage
-        onEnterApp={() => navigateTo('app')}
+        isAuthenticated={!!authUser}
+        onEnterApp={() => {
+          if (authUser) {
+            navigateTo('app');
+          } else {
+            navigateTo('auth', false);
+          }
+        }}
         onOpenAuth={(isUp) => navigateTo('auth', isUp)}
+        onSignOut={handleSignOut}
       />
     );
   }
@@ -163,8 +229,12 @@ export const App: React.FC = () => {
     return (
       <AuthPage
         initialIsSignUp={isSignUpMode}
-        onSuccess={() => navigateTo('app')}
-        onCancel={() => navigateTo('app')}
+        onSuccess={() => {
+          setCurrentView('app');
+          setActiveTab('library');
+          window.location.hash = '#library';
+        }}
+        onCancel={() => navigateTo('landing')}
       />
     );
   }
@@ -294,21 +364,41 @@ export const App: React.FC = () => {
           </nav>
 
           {/* Quick Access to Landing & Cloud Account */}
-          <div className="pt-2 border-t border-stone-200 dark:border-stone-800/80 space-y-1 text-xs">
+          <div className="pt-2 border-t border-stone-200 dark:border-stone-800/80 space-y-1.5 text-xs">
+            {authUser ? (
+              <div className="p-2 bg-stone-200/50 dark:bg-stone-800/50 rounded-xl flex items-center justify-between">
+                <div className="flex items-center gap-2 min-w-0 pr-1">
+                  <div className="w-6 h-6 rounded-lg bg-amber-600 text-white font-serif font-bold text-[10px] flex items-center justify-center shrink-0">
+                    {authUser.email?.slice(0, 2).toUpperCase() || 'U'}
+                  </div>
+                  <span className="font-medium text-stone-700 dark:text-stone-300 truncate text-[11px]">
+                    {authUser.email}
+                  </span>
+                </div>
+                <button
+                  onClick={handleSignOut}
+                  className="p-1.5 text-stone-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition active:scale-[0.97]"
+                  title="Sign Out"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => navigateTo('auth', false)}
+                className="w-full px-3 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100 font-medium flex items-center gap-2.5 transition press-feedback"
+              >
+                <User className="w-4 h-4 text-amber-600" />
+                <span>Sign In to Account</span>
+              </button>
+            )}
+
             <button
               onClick={() => navigateTo('landing')}
               className="w-full px-3 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100 font-medium flex items-center gap-2.5 transition press-feedback"
             >
               <Compass className="w-4 h-4 text-amber-600" />
               <span>Product Tour</span>
-            </button>
-
-            <button
-              onClick={() => navigateTo('auth', false)}
-              className="w-full px-3 py-2 rounded-xl text-stone-600 dark:text-stone-400 hover:bg-stone-200/50 dark:hover:bg-stone-800/50 hover:text-stone-900 dark:hover:text-stone-100 font-medium flex items-center gap-2.5 transition press-feedback"
-            >
-              <User className="w-4 h-4 text-amber-600" />
-              <span>Cloud Sync Account</span>
             </button>
           </div>
         </div>
@@ -339,7 +429,7 @@ export const App: React.FC = () => {
           <VocabularyView onJumpToBookAnchor={handleJumpToPassage} />
         )}
         {activeTab === 'analytics' && <AnalyticsView />}
-        {activeTab === 'settings' && <SettingsView />}
+        {activeTab === 'settings' && <SettingsView onSignOut={handleSignOut} />}
         {activeTab === 'profile' && (
           <ProfileView
             onNavigateToAuth={(isUp) => navigateTo('auth', isUp)}
@@ -351,6 +441,7 @@ export const App: React.FC = () => {
               setActiveTab('library');
               window.location.hash = '#library';
             }}
+            onSignOut={handleSignOut}
           />
         )}
       </main>

@@ -144,7 +144,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           className="text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 flex items-center gap-1.5 transition press-feedback"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Library</span>
+          <span>Back to Home</span>
         </button>
       </div>
 
@@ -303,17 +303,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           </button>
         </form>
 
-        {/* Agency Guarantee: Continue Offline as Guest */}
+        {/* Navigation Return: Back to Home */}
         <div className="pt-2 text-center border-t border-stone-200/60 dark:border-stone-800/60">
           <p className="text-[11px] text-stone-500 dark:text-stone-400 mb-2">
-            Want to read without an account?
+            Library access requires an authenticated account.
           </p>
           <button
             type="button"
             onClick={onCancel}
-            className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline press-feedback"
+            className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline press-feedback flex items-center justify-center gap-1 mx-auto"
           >
-            Continue as Offline Guest
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Return to Landing Page</span>
           </button>
         </div>
 

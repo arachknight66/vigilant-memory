@@ -24,18 +24,21 @@ import {
   Copy,
   ChevronRight,
   Feather,
+  LogOut,
 } from 'lucide-react';
 
 interface ProfileViewProps {
   onNavigateToAuth: (isSignUp?: boolean) => void;
   onNavigateToSettings: () => void;
   onNavigateToLibrary: () => void;
+  onSignOut?: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   onNavigateToAuth,
   onNavigateToSettings,
   onNavigateToLibrary,
+  onSignOut,
 }) => {
   // Domain data queries
   const books = useLiveQuery(() => db.books.toArray(), []) || [];
@@ -124,6 +127,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     navigator.clipboard.writeText(deviceId);
     setCopiedDeviceId(true);
     setTimeout(() => setCopiedDeviceId(false), 2000);
+  };
+
+  // Sign out from Supabase account
+  const handleSignOut = async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    onSignOut?.();
   };
 
   // Trigger manual sync
@@ -330,13 +343,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {/* Cloud Action Button */}
           <div className="shrink-0 pt-2 sm:pt-0">
             {authUser ? (
-              <button
-                onClick={onNavigateToSettings}
-                className="px-4 py-2 rounded-xl text-xs font-medium bg-stone-800/80 hover:bg-stone-800 text-stone-200 border border-stone-700 transition active:scale-[0.97] flex items-center gap-1.5 shadow-sm"
-              >
-                <span>Manage Sync</span>
-                <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={onNavigateToSettings}
+                  className="px-3.5 py-2 rounded-xl text-xs font-medium bg-stone-800/80 hover:bg-stone-800 text-stone-200 border border-stone-700 transition active:scale-[0.97] flex items-center gap-1.5 shadow-sm"
+                >
+                  <span>Settings</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
+                </button>
+                <button
+                  onClick={handleSignOut}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 transition active:scale-[0.97] flex items-center gap-1.5 shadow-sm"
+                  title="Sign out of account"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             ) : (
               <button
                 onClick={() => onNavigateToAuth(false)}
@@ -563,6 +586,69 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </button>
         </div>
+      </div>
+
+      {/* Account & Session Management Card */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-stone-100/50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 space-y-4">
+        <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-700/60 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/30 text-red-500 flex items-center justify-center">
+              <LogOut className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="font-serif font-bold text-sm text-stone-900 dark:text-stone-100">
+                Account &amp; Security Session
+              </h3>
+              <p className="text-[11px] text-stone-500">
+                Manage active login credentials and device authentication
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {authUser ? (
+          <div className="p-4 bg-stone-200/50 dark:bg-stone-900/50 rounded-2xl border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-stone-900 dark:text-stone-100 truncate">
+                  {authUser.email}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  Active Session
+                </span>
+              </div>
+              <p className="text-[11px] text-stone-500 font-mono truncate">
+                Account ID: {authUser.id}
+              </p>
+            </div>
+
+            <button
+              onClick={handleSignOut}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-md transition active:scale-[0.97] flex items-center justify-center gap-2 shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Sign Out of Library</span>
+            </button>
+          </div>
+        ) : (
+          <div className="p-4 bg-stone-200/50 dark:bg-stone-900/50 rounded-2xl border border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div>
+              <span className="font-semibold text-stone-800 dark:text-stone-200">
+                No active account session
+              </span>
+              <p className="text-[11px] text-stone-500 mt-0.5">
+                Sign in with your email to unlock your personal library and cross-device sync.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigateToAuth(false)}
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition active:scale-[0.97] flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Sign In Now</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

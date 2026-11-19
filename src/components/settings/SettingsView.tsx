@@ -7,7 +7,11 @@ import { StorageQuotaPanel } from './StorageQuotaPanel';
 import { BackupRestorePanel } from './BackupRestorePanel';
 import { Sun, Moon, Sparkles, BookOpen } from 'lucide-react';
 
-export const SettingsView: React.FC = () => {
+interface SettingsViewProps {
+  onSignOut?: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut }) => {
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
   const currentTheme = preferences?.theme || 'sepia';
 
@@ -89,7 +93,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Sync Account Panel */}
-      <SyncAccountPanel />
+      <SyncAccountPanel onSignOut={onSignOut} />
 
       {/* Storage Quota Panel */}
       <StorageQuotaPanel />

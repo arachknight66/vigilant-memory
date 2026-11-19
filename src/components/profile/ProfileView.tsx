@@ -6,6 +6,8 @@ import { PreferenceRepository } from '../../db/repositories/PreferenceRepository
 import { getSupabaseClient } from '../../sync/supabase-client';
 import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 import type { ThemeName } from '../../types/domain';
+import { AnimatedCounter } from '../ui/animated-counter';
+import { SpotlightCard } from '../ui/spotlight-card';
 import {
   Shield,
   Sparkles,
@@ -373,75 +375,71 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Key Vital Statistics (Emil Kowalski Tactile Stat Cards) */}
+      {/* Key Vital Statistics (Skiper UI Spotlight + Animated Counters) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Books Card */}
-        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Active Library</span>
             <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
           </div>
           <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
-              {activeBooks.length}
+              <AnimatedCounter value={activeBooks.length} />
             </div>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               {completedBooks.length} read, {readingBooks.length} active ({completionRate}%)
             </p>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Reading Time Card */}
-        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Immersion Time</span>
             <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
           </div>
           <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
-              {totalHours} <span className="text-sm font-sans font-normal text-stone-500">hrs</span>
+              <AnimatedCounter value={Number(totalHours)} decimals={1} /> <span className="text-sm font-sans font-normal text-stone-500">hrs</span>
             </div>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
-              {stats.totalWordsRead.toLocaleString()} words explored
+              <AnimatedCounter value={stats.totalWordsRead} /> words explored
             </p>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Reading Streak Card */}
-        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Reading Streak</span>
             <Flame className="w-4 h-4 text-amber-500 fill-amber-500 group-hover:scale-115 transition-transform duration-200" />
           </div>
           <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
-              {stats.currentStreak} <span className="text-sm font-sans font-normal text-stone-500">days</span>
+              <AnimatedCounter value={stats.currentStreak} /> <span className="text-sm font-sans font-normal text-stone-500">days</span>
             </div>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
               Personal best: {stats.longestStreak} days
             </p>
           </div>
-        </div>
+        </SpotlightCard>
 
         {/* Vocabulary Bank Card */}
-        <div className="group relative overflow-hidden p-4 sm:p-5 rounded-3xl bg-stone-100/70 dark:bg-stone-800/50 border border-stone-200/90 dark:border-stone-800/90 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-amber-500/30">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/10 transition-colors duration-300" />
+        <SpotlightCard className="p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-2 relative z-1">
             <span className="text-xs font-medium">Lexicon Bank</span>
             <BookmarkPlus className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform duration-200" />
           </div>
           <div className="relative z-1">
             <div className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100">
-              {vocabItems.length}
+              <AnimatedCounter value={vocabItems.length} />
             </div>
             <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">
-              {annotations.length} marginal notes taken
+              <AnimatedCounter value={annotations.length} /> marginal notes taken
             </p>
           </div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Reading Goal Progress Bar */}

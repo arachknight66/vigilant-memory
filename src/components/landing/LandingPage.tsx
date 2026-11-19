@@ -9,7 +9,15 @@ import {
   Coffee,
   Lock,
   LogOut,
+  Shield,
+  Layers,
+  Database,
 } from 'lucide-react';
+import { ProgressiveBlur } from '@/components/ui/progressive-blur';
+import { TextRoll } from '@/components/ui/text-roll';
+import { AnimatedCounter } from '@/components/ui/animated-counter';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
+import { ScrollProgress } from '@/components/ui/scroll-progress';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -171,16 +179,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Navigation Links */}
+          {/* Navigation Links with Skiper UI TextRoll */}
           <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[#655d54] dark:text-[#a6a096]">
             <a href="#desk" className="hover:text-[#9a541b] dark:hover:text-[#e09953] transition">
-              The Reading Desk
+              <TextRoll>The Reading Desk</TextRoll>
             </a>
             <a href="#principles" className="hover:text-[#9a541b] dark:hover:text-[#e09953] transition">
-              Core Principles
+              <TextRoll>Core Principles</TextRoll>
             </a>
             <a href="#bookshelf" className="hover:text-[#9a541b] dark:hover:text-[#e09953] transition">
-              The Bookshelf
+              <TextRoll>The Bookshelf</TextRoll>
             </a>
           </nav>
 
@@ -224,6 +232,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
+      {/* Skiper UI Progressive Blur below header */}
+      <ProgressiveBlur position="top" height="72px" blurAmount="6px" className="fixed top-16 z-40" />
+
       {/* Hero Opening Thesis */}
       <section className="pt-32 pb-14 sm:pt-40 sm:pb-18 max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6">
         <h1 className="font-serif font-bold text-4xl sm:text-6xl text-[#1e1b18] dark:text-[#f7f5f0] tracking-tight leading-[1.12]">
@@ -257,6 +268,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Sign Out
             </button>
           )}
+        </div>
+
+        {/* Skiper UI Live Metrics Counter Strip */}
+        <div className="pt-8 max-w-3xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
+          <div className="p-4 rounded-2xl bg-[#ede7dc]/60 dark:bg-[#1f2127]/60 border border-[#d8cfbe]/60 dark:border-[#343842]/60 shadow-xs hover:border-[#9a541b]/30 transition-colors">
+            <div className="text-2xl font-serif font-bold text-[#9a541b] dark:text-[#e09953]">
+              <AnimatedCounter value={100} suffix="%" />
+            </div>
+            <span className="text-[11px] font-medium text-[#655d54] dark:text-[#a6a096]">Offline Sovereignty</span>
+          </div>
+          <div className="p-4 rounded-2xl bg-[#ede7dc]/60 dark:bg-[#1f2127]/60 border border-[#d8cfbe]/60 dark:border-[#343842]/60 shadow-xs hover:border-[#9a541b]/30 transition-colors">
+            <div className="text-2xl font-serif font-bold text-[#9a541b] dark:text-[#e09953]">
+              <AnimatedCounter value={0} suffix=" ms" />
+            </div>
+            <span className="text-[11px] font-medium text-[#655d54] dark:text-[#a6a096]">DOM Mutation Delay</span>
+          </div>
+          <div className="p-4 rounded-2xl bg-[#ede7dc]/60 dark:bg-[#1f2127]/60 border border-[#d8cfbe]/60 dark:border-[#343842]/60 shadow-xs hover:border-[#9a541b]/30 transition-colors">
+            <div className="text-2xl font-serif font-bold text-[#9a541b] dark:text-[#e09953]">
+              <AnimatedCounter value={3} prefix="Tier " />
+            </div>
+            <span className="text-[11px] font-medium text-[#655d54] dark:text-[#a6a096]">Anchor Cascade</span>
+          </div>
+          <div className="p-4 rounded-2xl bg-[#ede7dc]/60 dark:bg-[#1f2127]/60 border border-[#d8cfbe]/60 dark:border-[#343842]/60 shadow-xs hover:border-[#9a541b]/30 transition-colors">
+            <div className="text-2xl font-serif font-bold text-[#9a541b] dark:text-[#e09953]">
+              <AnimatedCounter value={14} suffix=" ADRs" />
+            </div>
+            <span className="text-[11px] font-medium text-[#655d54] dark:text-[#a6a096]">Audited Standards</span>
+          </div>
         </div>
       </section>
 
@@ -527,7 +566,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          <div className="lg:col-span-6 rounded-2xl p-5 bg-[#f3efe6] dark:bg-[#1a1b1f] border border-[#e2d8c5] dark:border-[#2d3039] font-mono text-xs space-y-3">
+          <SpotlightCard className="lg:col-span-6 p-5 font-mono text-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-[#000000]/10 dark:border-[#ffffff]/10">
               <span className="text-[11px] font-sans font-semibold text-[#665e53] dark:text-[#9498a5]">
                 Anchor Resolution Cascade
@@ -550,7 +589,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-stone-600 dark:text-stone-400 italic truncate">"Fifteen men on the dead man's chest..."</p>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
         </div>
 
         {/* Tenet 2: Whispersync Without Clock Drift */}
@@ -573,7 +612,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          <div className="lg:col-span-6 lg:order-1 rounded-2xl p-5 bg-[#f3efe6] dark:bg-[#1a1b1f] border border-[#e2d8c5] dark:border-[#2d3039] space-y-3">
+          <SpotlightCard className="lg:col-span-6 lg:order-1 p-5 space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-[#000000]/10 dark:border-[#ffffff]/10">
               <span className="text-[11px] font-sans font-semibold text-[#665e53] dark:text-[#9498a5]">
                 Whispersync Banner (Simulated)
@@ -602,7 +641,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <p className="text-[10px] text-stone-500 dark:text-stone-400">
               Jumps automatically record a return anchor. Pressing Back instantly restores your previous reading location.
             </p>
-          </div>
+          </SpotlightCard>
         </div>
 
         {/* Tenet 3: Absolute Local Sovereignty */}
@@ -624,7 +663,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          <div className="lg:col-span-6 rounded-2xl p-5 bg-[#f3efe6] dark:bg-[#1a1b1f] border border-[#e2d8c5] dark:border-[#2d3039] space-y-3 text-xs">
+          <SpotlightCard className="lg:col-span-6 p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between pb-2 border-b border-[#000000]/10 dark:border-[#ffffff]/10">
               <span className="text-[11px] font-sans font-semibold text-[#665e53] dark:text-[#9498a5]">
                 Local IndexedDB Schema (`vigilant_memory_db`)
@@ -651,7 +690,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-[10px] text-stone-500">ACID HLC transaction log</p>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
         </div>
       </section>
 
@@ -787,6 +826,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           Vigilant Memory · Personal Offline-First EPUB Reading Instrument
         </p>
       </footer>
+      {/* Floating Skiper UI Reading Scroll Progress on Desktop */}
+      <div className="fixed bottom-6 right-6 z-40 hidden sm:flex items-center justify-center p-1 rounded-full bg-[#fcfbf9]/90 dark:bg-[#1a1b1f]/90 backdrop-blur-md border border-[#e2d8c5] dark:border-[#2d3039] shadow-md hover:scale-105 transition-transform">
+        <ScrollProgress size={38} strokeWidth={3} />
+      </div>
     </div>
   );
 };

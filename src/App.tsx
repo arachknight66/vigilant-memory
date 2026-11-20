@@ -517,16 +517,16 @@ export const App: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation Bar (< 768px) with Safe Area Support */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 h-[calc(3.5rem+env(safe-area-inset-bottom,0px))] bg-stone-50/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 flex items-center justify-around z-30 pb-[env(safe-area-inset-bottom,0px)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 h-[calc(3.5rem+env(safe-area-inset-bottom,0px))] ibooks-header border-t border-[#75757d] shadow-lg flex items-center justify-around z-30 pb-[env(safe-area-inset-bottom,0px)]">
         <button
           onClick={() => {
             setActiveTab('library');
             window.location.hash = '#library';
           }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback ${
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'library'
-              ? 'text-amber-600 dark:text-amber-400 font-semibold'
-              : 'text-stone-500 dark:text-stone-400'
+              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
+              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
           }`}
         >
           <BookOpen className="w-5 h-5" />
@@ -538,10 +538,10 @@ export const App: React.FC = () => {
             setActiveTab('vocabulary');
             window.location.hash = '#vocabulary';
           }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback ${
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'vocabulary'
-              ? 'text-amber-600 dark:text-amber-400 font-semibold'
-              : 'text-stone-500 dark:text-stone-400'
+              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
+              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
           }`}
         >
           <BookmarkPlus className="w-5 h-5" />
@@ -553,10 +553,10 @@ export const App: React.FC = () => {
             setActiveTab('analytics');
             window.location.hash = '#analytics';
           }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback ${
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'analytics'
-              ? 'text-amber-600 dark:text-amber-400 font-semibold'
-              : 'text-stone-500 dark:text-stone-400'
+              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
+              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
           }`}
         >
           <Flame className="w-5 h-5" />
@@ -568,10 +568,10 @@ export const App: React.FC = () => {
             setActiveTab('settings');
             window.location.hash = '#settings';
           }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback ${
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'settings'
-              ? 'text-amber-600 dark:text-amber-400 font-semibold'
-              : 'text-stone-500 dark:text-stone-400'
+              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
+              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
           }`}
         >
           <Settings className="w-5 h-5" />
@@ -583,10 +583,10 @@ export const App: React.FC = () => {
             setActiveTab('profile');
             window.location.hash = '#profile';
           }}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback ${
+          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'profile'
-              ? 'text-amber-600 dark:text-amber-400 font-semibold'
-              : 'text-stone-500 dark:text-stone-400'
+              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
+              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
           }`}
         >
           <User className="w-5 h-5" />

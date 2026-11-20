@@ -261,38 +261,38 @@ button, [role="button"], .tab, .chip, nav {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Classic Apple iBooks Wooden Bookshelf Theme & Skeuomorphic Styling         */
+/* Authentic Classic Apple iBooks (iOS 6 / OS X Mavericks) Skeuomorphic Theme */
 /* -------------------------------------------------------------------------- */
 
 .ibooks-bookshelf-container {
-  background-color: #c98e4a;
+  background-color: #4a2810;
   background-image: 
-    radial-gradient(ellipse at 50% 15%, rgba(255, 235, 195, 0.45) 0%, rgba(95, 45, 10, 0.55) 100%),
+    radial-gradient(ellipse at 50% 18%, rgba(155, 95, 42, 0.4) 0%, rgba(22, 10, 3, 0.85) 100%),
     repeating-linear-gradient(90deg, 
-      rgba(255, 255, 255, 0.04) 0px, 
-      rgba(0, 0, 0, 0.05) 3px, 
-      rgba(255, 255, 255, 0.02) 6px, 
+      rgba(255, 255, 255, 0.02) 0px, 
+      rgba(0, 0, 0, 0.035) 3px, 
+      rgba(255, 255, 255, 0.015) 6px, 
       transparent 12px
     ),
-    linear-gradient(180deg, #ddaa6b 0%, #c98d47 35%, #b6752d 75%, #9b5a19 100%);
-  box-shadow: inset 0 0 80px rgba(45, 18, 2, 0.7);
+    linear-gradient(180deg, #623717 0%, #4e2b11 35%, #3c1f0b 75%, #2a1406 100%);
+  box-shadow: inset 0 0 90px rgba(15, 6, 2, 0.85);
   position: relative;
 }
 
-/* Vertical Bookcase Stile Pillars */
+/* Vertical Bookcase Stile Pillars (Subtle solid cabinet side rails) */
 .ibooks-stile-left {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: 12px;
+  width: 10px;
   background: linear-gradient(90deg, 
-    #4a2408 0%, 
-    #82481a 30%, 
-    #b47535 70%, 
-    #532608 100%
+    #1d0d04 0%, 
+    #4a260e 30%, 
+    #7a451d 70%, 
+    #2c1407 100%
   );
-  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.45);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.6);
   z-index: 25;
   pointer-events: none;
 }
@@ -302,16 +302,265 @@ button, [role="button"], .tab, .chip, nav {
   top: 0;
   bottom: 0;
   right: 0;
-  width: 12px;
+  width: 10px;
   background: linear-gradient(90deg, 
-    #532608 0%, 
-    #b47535 30%, 
-    #82481a 70%, 
-    #4a2408 100%
+    #2c1407 0%, 
+    #7a451d 30%, 
+    #4a260e 70%, 
+    #1d0d04 100%
   );
-  box-shadow: -2px 0 6px rgba(0, 0, 0, 0.45);
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.6);
   z-index: 25;
   pointer-events: none;
+}
+
+/* Classic Apple Brushed Aluminum Header Bar (Quiet, refined, non-shouting chrome) */
+.ibooks-header {
+  background: 
+    linear-gradient(180deg, 
+      #f6f6f7 0%, 
+      #e9e9ec 12%, 
+      #dcdce0 48%, 
+      #ceced3 52%, 
+      #bcbcc2 90%,
+      #a8a8af 100%
+    );
+  border-bottom: 1px solid #75757d;
+  box-shadow: 
+    0 3px 10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.15);
+}
+
+.ibooks-title {
+  font-family: -apple-system, BlinkMacSystemFont, "Georgia", "Hoefler Text", "Times New Roman", serif;
+  color: #2e2e34;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  letter-spacing: -0.3px;
+}
+
+/* Classic Apple Milled Metal Push Button */
+.ibooks-btn {
+  background: linear-gradient(180deg, 
+    #ffffff 0%, 
+    #f2f2f5 48%, 
+    #e2e2e7 52%, 
+    #cdced4 100%
+  );
+  border: 1px solid #8e8e96;
+  color: #2d2d33;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.15);
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.ibooks-btn:hover {
+  background: linear-gradient(180deg, 
+    #ffffff 0%, 
+    #f7f7fa 48%, 
+    #e9e9ee 52%, 
+    #d7d8de 100%
+  );
+  color: #1a1a1f;
+}
+
+.ibooks-btn:active {
+  background: linear-gradient(180deg, 
+    #9d9ea6 0%, 
+    #b2b3bb 48%, 
+    #c4c5cc 52%, 
+    #d4d5dc 100%
+  );
+  box-shadow: 
+    inset 0 2px 4px rgba(0, 0, 0, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.5);
+  transform: scale(0.97);
+}
+
+.ibooks-btn-active {
+  background: linear-gradient(180deg, 
+    #5c5d66 0%, 
+    #73747f 50%, 
+    #8b8c98 100%
+  ) !important;
+  color: #ffffff !important;
+  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: 
+    inset 0 2px 5px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  border-color: #484950 !important;
+}
+
+/* 3D Wooden Shelf Lip & Ledge (Polished Walnut with Top Light Highlight) */
+.ibooks-shelf-ledge {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  background: linear-gradient(180deg, 
+    #f3c47e 0%, 
+    #df9e51 10%, 
+    #b8742a 36%, 
+    #935316 70%, 
+    #693409 90%, 
+    #3c1b03 100%
+  );
+  border-top: 1px solid #fae1b7;
+  border-bottom: 1px solid #240e01;
+  box-shadow: 
+    0 14px 22px -2px rgba(15, 6, 1, 0.85),
+    0 5px 8px -1px rgba(15, 6, 1, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.ibooks-shelf-surface {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: linear-gradient(180deg, 
+    rgba(30, 12, 3, 0.6) 0%, 
+    rgba(90, 48, 15, 0.25) 45%, 
+    rgba(180, 115, 50, 0.35) 100%
+  );
+  border-bottom: 1px solid rgba(255, 235, 195, 0.45);
+}
+
+/* Authentic Linen Dialog / Popover Sheet */
+.ibooks-linen-sheet {
+  background-color: #f6f2ea;
+  background-image: 
+    radial-gradient(ellipse at 50% 20%, rgba(255, 255, 255, 0.7) 0%, rgba(230, 220, 205, 0.45) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.025) 0px, transparent 1px, transparent 2px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0px, transparent 1px, transparent 2px);
+  border: 1px solid #8e7f6f;
+  box-shadow: 
+    0 24px 60px -10px rgba(0, 0, 0, 0.6),
+    0 8px 16px -2px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 20px rgba(180, 160, 135, 0.2);
+  color: #2d241c;
+}
+
+/* Dark Woven Linen Popover (for small menus) */
+.ibooks-linen-dark {
+  background-color: #262422;
+  background-image: 
+    radial-gradient(ellipse at 50% 20%, rgba(65, 60, 56, 0.4) 0%, rgba(18, 16, 15, 0.8) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0px, transparent 1px, transparent 2px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0px, transparent 1px, transparent 2px);
+  border: 1px solid #4a453f;
+  box-shadow: 
+    0 16px 40px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  color: #efe9de;
+}
+
+/* Skeuomorphic Glossy Action Button (Amber/Cognac primary) */
+.ibooks-glossy-primary {
+  background: linear-gradient(180deg, 
+    #e88b17 0%, 
+    #cc6d08 48%, 
+    #b35800 52%, 
+    #934200 100%
+  );
+  border: 1px solid #733000;
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.2),
+    0 2px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 120ms ease-out, filter 120ms ease-out;
+}
+
+.ibooks-glossy-primary:hover {
+  filter: brightness(1.05);
+}
+
+.ibooks-glossy-primary:active {
+  background: linear-gradient(180deg, 
+    #7a3500 0%, 
+    #964400 48%, 
+    #ab5400 52%, 
+    #c46708 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  transform: scale(0.98);
+}
+
+/* Skeuomorphic Glossy Danger Button (Red Lacquer) */
+.ibooks-glossy-danger {
+  background: linear-gradient(180deg, 
+    #eb4d4b 0%, 
+    #d63031 48%, 
+    #c02324 52%, 
+    #9b1314 100%
+  );
+  border: 1px solid #780d0e;
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.ibooks-glossy-danger:hover {
+  filter: brightness(1.05);
+}
+
+.ibooks-glossy-danger:active {
+  background: linear-gradient(180deg, 
+    #780d0e 0%, 
+    #9b1314 48%, 
+    #b51e1f 52%, 
+    #cf292a 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  transform: scale(0.98);
+}
+
+/* Skeuomorphic Secondary Linen/Silver Button */
+.ibooks-glossy-secondary {
+  background: linear-gradient(180deg, 
+    #ffffff 0%, 
+    #f4f1ea 48%, 
+    #e7e2d7 52%, 
+    #d5cfc2 100%
+  );
+  border: 1px solid #9c9183;
+  color: #3b2e21;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: 
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.ibooks-glossy-secondary:hover {
+  background: linear-gradient(180deg, 
+    #ffffff 0%, 
+    #faf8f4 48%, 
+    #ede9e1 52%, 
+    #ddd7cb 100%
+  );
+}
+
+.ibooks-glossy-secondary:active {
+  background: linear-gradient(180deg, 
+    #ada394 0%, 
+    #c4bba9 48%, 
+    #d8d0bf 52%, 
+    #ebe4d6 100%
+  );
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  transform: scale(0.98);
 }
 
 /* Classic Parchment Style */
@@ -321,77 +570,6 @@ button, [role="button"], .tab, .chip, nav {
     radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.6) 0%, rgba(225, 210, 180, 0.35) 100%),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.015) 0px, transparent 1px, transparent 2px);
   color: #382415;
-}
-
-.ibooks-header {
-  background: 
-    linear-gradient(180deg, 
-      #eec082 0%, 
-      #d49b55 15%, 
-      #b97b32 50%, 
-      #9a5b1c 85%, 
-      #713e0c 100%
-    );
-  border-bottom: 1px solid #4a2404;
-  box-shadow: 
-    0 4px 12px rgba(25, 9, 2, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.4);
-}
-
-.ibooks-title {
-  font-family: "Georgia", "Baskerville", "Hoefler Text", "Times New Roman", serif;
-  color: #381903;
-  text-shadow: 
-    0 1px 0 rgba(255, 240, 210, 0.6),
-    0 -1px 1px rgba(30, 10, 0, 0.7);
-  letter-spacing: -0.2px;
-}
-
-.ibooks-btn {
-  background: linear-gradient(180deg, 
-    #ebbf86 0%, 
-    #c9904d 48%, 
-    #a86f2b 52%, 
-    #8b5417 100%
-  );
-  border: 1px solid #582b05;
-  color: #3a1a03;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-weight: 600;
-  text-shadow: 0 1px 0 rgba(255, 240, 210, 0.5);
-  box-shadow: 
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.3),
-    0 1px 3px rgba(0, 0, 0, 0.4);
-  transition: transform 120ms ease-out, filter 120ms ease-out;
-}
-
-.ibooks-btn:active {
-  background: linear-gradient(180deg, 
-    #7c4613 0%, 
-    #93591f 48%, 
-    #b07530 52%, 
-    #c8904e 100%
-  );
-  box-shadow: 
-    inset 0 2px 4px rgba(0, 0, 0, 0.7),
-    0 1px 0 rgba(255, 255, 255, 0.25);
-  transform: scale(0.97);
-}
-
-.ibooks-btn-active {
-  background: linear-gradient(180deg, 
-    #693809 0%, 
-    #824912 50%, 
-    #9e5e1e 100%
-  ) !important;
-  color: #f7e2c0 !important;
-  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.8) !important;
-  box-shadow: 
-    inset 0 2px 5px rgba(0, 0, 0, 0.8),
-    0 1px 0 rgba(255, 255, 255, 0.2) !important;
-  border-color: #3e1b02 !important;
 }
 
 /* 3D Wooden Shelf Lip */

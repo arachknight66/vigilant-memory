@@ -450,23 +450,23 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                   className="fixed inset-0 z-40"
                   onClick={() => setCollectionsOpen(false)}
                 />
-                <div className="absolute left-0 mt-1.5 w-48 bg-stone-900/95 border border-amber-900/40 rounded-xl shadow-2xl p-1.5 z-50 text-stone-200 text-xs backdrop-blur-md animate-popover origin-top-left">
-                  <div className="px-2.5 py-1 text-[10px] font-bold text-amber-300 uppercase tracking-wider">
-                    Collections
+                <div className="absolute left-0 mt-1.5 w-52 ibooks-linen-sheet rounded-xl shadow-2xl p-1.5 z-50 text-xs animate-popover origin-top-left">
+                  <div className="px-2.5 py-1 text-[10px] font-bold text-[#854d0e] tracking-wide font-sans">
+                    Shelves & Collections
                   </div>
                   <button
                     onClick={() => {
                       setStatusFilter('all');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition cursor-pointer ${
                       statusFilter === 'all'
-                        ? 'bg-amber-700/50 text-amber-100 font-semibold'
-                        : 'hover:bg-stone-800 text-stone-300'
+                        ? 'bg-[#b45309]/15 text-[#92400e] font-semibold'
+                        : 'hover:bg-black/5 text-[#4a3f35]'
                     }`}
                   >
                     <span>All Books</span>
-                    <span className="text-[10px] opacity-70">{books.length}</span>
+                    <span className="text-[10px] opacity-70 font-mono">{books.length}</span>
                   </button>
 
                   <button
@@ -474,17 +474,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       setStatusFilter('reading');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition cursor-pointer ${
                       statusFilter === 'reading'
-                        ? 'bg-amber-700/50 text-amber-100 font-semibold'
-                        : 'hover:bg-stone-800 text-stone-300'
+                        ? 'bg-[#b45309]/15 text-[#92400e] font-semibold'
+                        : 'hover:bg-black/5 text-[#4a3f35]'
                     }`}
                   >
                     <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" />
+                      <Clock className="w-3.5 h-3.5 text-[#b45309]" />
                       <span>Reading</span>
                     </span>
-                    <span className="text-[10px] opacity-70">
+                    <span className="text-[10px] opacity-70 font-mono">
                       {books.filter((b) => b.readingStatus === 'reading').length}
                     </span>
                   </button>
@@ -494,17 +494,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       setStatusFilter('unread');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition cursor-pointer ${
                       statusFilter === 'unread'
-                        ? 'bg-amber-700/50 text-amber-100 font-semibold'
-                        : 'hover:bg-stone-800 text-stone-300'
+                        ? 'bg-[#b45309]/15 text-[#92400e] font-semibold'
+                        : 'hover:bg-black/5 text-[#4a3f35]'
                     }`}
                   >
                     <span className="flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-blue-400" />
+                      <BookOpen className="w-3.5 h-3.5 text-[#2563eb]" />
                       <span>Unread</span>
                     </span>
-                    <span className="text-[10px] opacity-70">
+                    <span className="text-[10px] opacity-70 font-mono">
                       {books.filter((b) => b.readingStatus === 'unread').length}
                     </span>
                   </button>
@@ -514,17 +514,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       setStatusFilter('completed');
                       setCollectionsOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition active:scale-[0.98] ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between transition cursor-pointer ${
                       statusFilter === 'completed'
-                        ? 'bg-amber-700/50 text-amber-100 font-semibold'
-                        : 'hover:bg-stone-800 text-stone-300'
+                        ? 'bg-[#b45309]/15 text-[#92400e] font-semibold'
+                        : 'hover:bg-black/5 text-[#4a3f35]'
                     }`}
                   >
                     <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16a34a]" />
                       <span>Finished</span>
                     </span>
-                    <span className="text-[10px] opacity-70">
+                    <span className="text-[10px] opacity-70 font-mono">
                       {books.filter((b) => b.readingStatus === 'completed').length}
                     </span>
                   </button>
@@ -546,22 +546,22 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
           {/* Search Toggle */}
           <div className="relative">
             {showSearchInput ? (
-              <div className="flex items-center bg-stone-900/40 rounded-lg border border-amber-950/60 px-2 py-1">
-                <Search className="w-3.5 h-3.5 text-stone-800 dark:text-amber-200/80 mr-1.5" />
+              <div className="flex items-center bg-white/90 rounded-lg border border-[#8e8e96] px-2 py-1 shadow-inner">
+                <Search className="w-3.5 h-3.5 text-[#5c5d66] mr-1.5" />
                 <input
                   type="text"
-                  placeholder="Search books..."
+                  placeholder="Search..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   autoFocus
-                  className="w-20 sm:w-32 bg-transparent text-xs text-stone-900 dark:text-stone-100 placeholder-stone-600 focus:outline-hidden"
+                  className="w-20 sm:w-32 bg-transparent text-xs text-[#2c2c30] placeholder-[#8e8e96] focus:outline-hidden"
                 />
                 <button
                   onClick={() => {
                     setShowSearchInput(false);
                     setSearchQuery('');
                   }}
-                  className="text-stone-600 hover:text-stone-900"
+                  className="text-[#75757d] hover:text-[#2c2c30] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -569,20 +569,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             ) : (
               <button
                 onClick={() => setShowSearchInput(true)}
-                className="ibooks-btn p-1.5 rounded-lg"
+                className="ibooks-btn p-1.5 rounded-lg cursor-pointer"
                 title="Search Library"
               >
-                <Search className="w-4 h-4 text-stone-800" />
+                <Search className="w-4 h-4 text-[#2d2d33]" />
               </button>
             )}
           </div>
 
           {/* Segmented Grid / List Control */}
-          <div className="flex items-center rounded-lg overflow-hidden border border-[#582b05] shadow-xs">
+          <div className="flex items-center rounded-lg overflow-hidden border border-[#8e8e96] bg-[#d5d5d8] shadow-inner p-0.5">
             <button
               onClick={() => setIsGridView(true)}
-              className={`p-1.5 transition ${
-                isGridView ? 'ibooks-btn-active' : 'ibooks-btn rounded-none'
+              className={`p-1.5 rounded-md transition cursor-pointer ${
+                isGridView ? 'ibooks-btn-active' : 'text-[#484950] hover:text-[#1a1a1f]'
               }`}
               title="Grid View (Bookshelf)"
             >
@@ -590,8 +590,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             </button>
             <button
               onClick={() => setIsGridView(false)}
-              className={`p-1.5 transition ${
-                !isGridView ? 'ibooks-btn-active' : 'ibooks-btn rounded-none'
+              className={`p-1.5 rounded-md transition cursor-pointer ${
+                !isGridView ? 'ibooks-btn-active' : 'text-[#484950] hover:text-[#1a1a1f]'
               }`}
               title="List View"
             >
@@ -602,29 +602,29 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
           {/* Import Button */}
           <button
             onClick={() => setShowImport(!showImport)}
-            className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm"
+            className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm cursor-pointer"
             title="Import EPUB"
           >
-            <Plus className="w-3.5 h-3.5 text-stone-800" />
+            <Plus className="w-3.5 h-3.5 text-[#2d2d33]" />
             <span className="hidden lg:inline">Import</span>
           </button>
 
           {/* Edit Mode Button */}
           <button
             onClick={() => setIsEditMode(!isEditMode)}
-            className={`ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition ${
-              isEditMode ? 'ibooks-btn-active ring-1 ring-amber-400' : ''
+            className={`ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+              isEditMode ? 'ibooks-btn-active' : ''
             }`}
             title="Edit Bookshelf"
           >
             {isEditMode ? (
               <>
-                <Check className="w-3.5 h-3.5 text-amber-200" />
+                <Check className="w-3.5 h-3.5 text-white" />
                 <span className="hidden lg:inline">Done</span>
               </>
             ) : (
               <>
-                <Edit2 className="w-3.5 h-3.5 text-stone-800" />
+                <Edit2 className="w-3.5 h-3.5 text-[#2d2d33]" />
                 <span className="hidden lg:inline">Edit</span>
               </>
             )}
@@ -633,26 +633,26 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
           {/* Desktop Shortcuts Help */}
           <button
             onClick={() => setShowShortcutsModal(true)}
-            className="ibooks-btn px-2 py-1.5 rounded-lg text-xs font-semibold hidden sm:flex items-center gap-1 shadow-sm"
+            className="ibooks-btn px-2 py-1.5 rounded-lg text-xs font-semibold hidden sm:flex items-center gap-1 shadow-sm cursor-pointer"
             title="Keyboard Shortcuts (?)"
           >
-            <Keyboard className="w-3.5 h-3.5 text-stone-800" />
-            <kbd className="text-[10px] bg-stone-900/30 px-1 py-0.5 rounded font-mono font-bold leading-none">?</kbd>
+            <Keyboard className="w-3.5 h-3.5 text-[#2d2d33]" />
+            <kbd className="text-[10px] bg-black/10 px-1 py-0.5 rounded font-mono font-bold leading-none text-[#2d2d33]">?</kbd>
           </button>
         </div>
       </header>
 
       {/* Import Dropzone Drawer */}
       {showImport && (
-        <div className="px-6 py-4 max-w-4xl mx-auto w-full animate-modal">
-          <div className="bg-stone-900/90 rounded-2xl p-4 shadow-2xl border border-amber-800/40 backdrop-blur-md">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-stone-800">
-              <h3 className="font-serif font-bold text-amber-200 text-sm">
+        <div className="px-4 sm:px-6 py-4 max-w-4xl mx-auto w-full animate-modal">
+          <div className="ibooks-linen-sheet rounded-2xl p-4 sm:p-5 shadow-2xl">
+            <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[#8e7f6f]/30">
+              <h3 className="font-serif font-bold text-[#2d241c] text-sm drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
                 Add DRM-Free EPUB to Bookshelf
               </h3>
               <button
                 onClick={() => setShowImport(false)}
-                className="text-stone-400 hover:text-stone-200"
+                className="text-[#6b5d4f] hover:text-[#2d241c] p-1 rounded-md hover:bg-black/5 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -703,24 +703,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                   })}
                 </div>
 
-                {/* Empty State Plaque on the 2nd shelf if no books exist */}
+                {/* Empty State Brass Plaque on the 2nd shelf if no books exist */}
                 {sortedBooks.length === 0 && rowIndex === 1 && (
                   <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 flex justify-center px-4 pointer-events-auto">
-                    <div className="bg-stone-900/85 border border-amber-700/60 shadow-2xl rounded-2xl p-6 text-center max-w-sm backdrop-blur-md">
-                      <BookOpen className="w-10 h-10 text-amber-500 mx-auto mb-2" />
-                      <h3 className="font-serif font-bold text-base text-amber-100">
+                    <div className="ibooks-brass-plate rounded-xl p-5 sm:p-6 text-center max-w-sm shadow-2xl border border-[#63430c]">
+                      <BookOpen className="w-8 h-8 text-[#54350c] mx-auto mb-2 drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]" />
+                      <h3 className="font-serif font-bold text-sm sm:text-base text-[#2b1704]">
                         Your library is empty
                       </h3>
-                      <p className="text-xs text-stone-300 mt-1 mb-4">
-                        Drag and drop an EPUB, or load the classic starter collection to fill your shelf.
+                      <p className="text-xs text-[#4d2f09] mt-1 mb-4 leading-relaxed font-sans">
+                        Drag & drop an EPUB file to begin reading, or populate your shelf with our starter collection.
                       </p>
                       <button
                         onClick={handleLoadClassics}
                         disabled={isSeeding}
-                        className="ibooks-btn px-4 py-2 rounded-xl text-xs font-semibold shadow-md flex items-center gap-1.5 mx-auto"
+                        className="ibooks-btn px-4 py-2 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 mx-auto cursor-pointer"
                       >
-                        <BookOpen className="w-4 h-4 text-stone-800" />
-                        <span>{isSeeding ? 'Loading Books...' : 'Load Classic Books'}</span>
+                        <BookOpen className="w-3.5 h-3.5 text-[#2d2d33]" />
+                        <span>{isSeeding ? 'Loading Books...' : 'Load Classic Collection'}</span>
                       </button>
                     </div>
                   </div>
@@ -844,10 +844,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                               }}
                             />
                             <div
-                              className="absolute right-0 top-full mt-1 w-48 bg-stone-900/95 border border-amber-900/50 rounded-xl shadow-2xl p-1 z-50 text-stone-200 text-xs backdrop-blur-md animate-modal"
+                              className="absolute right-0 top-full mt-1 w-48 ibooks-linen-dark rounded-xl shadow-2xl p-1 z-50 text-xs animate-popover origin-top-right"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <div className="px-2.5 py-1.5 border-b border-stone-800 text-[11px] font-serif font-bold text-amber-200/90 truncate">
+                              <div className="px-2.5 py-1.5 border-b border-white/10 text-[11px] font-serif font-bold text-[#f7e2c0] truncate">
                                 {book.metadataOverrides.title || book.title}
                               </div>
                               <div className="py-1">
@@ -856,7 +856,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                                     BookRepository.updateReadingStatus(book.id, 'reading');
                                     setActiveListMenuId(null);
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-900/40 hover:text-amber-200 flex items-center gap-2"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-amber-200 flex items-center gap-2 cursor-pointer transition active:scale-[0.98]"
                                 >
                                   <Clock className="w-3.5 h-3.5 text-amber-400" />
                                   <span>Mark Reading</span>
@@ -866,7 +866,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                                     BookRepository.updateReadingStatus(book.id, 'completed');
                                     setActiveListMenuId(null);
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-emerald-900/40 hover:text-emerald-200 flex items-center gap-2"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-200 flex items-center gap-2 cursor-pointer transition active:scale-[0.98]"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                                   <span>Mark Finished</span>
@@ -876,7 +876,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                                     setEditingBook(book);
                                     setActiveListMenuId(null);
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-stone-800 hover:text-stone-100 flex items-center gap-2"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-stone-100 flex items-center gap-2 cursor-pointer transition active:scale-[0.98]"
                                 >
                                   <Edit3 className="w-3.5 h-3.5 text-stone-400" />
                                   <span>Edit Metadata</span>
@@ -886,7 +886,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                                     setActiveListMenuId(null);
                                     setBookToDelete(book);
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-950/60 text-red-400 flex items-center gap-2"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-950/60 text-red-400 flex items-center gap-2 cursor-pointer transition active:scale-[0.98]"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                   <span>Remove Book</span>

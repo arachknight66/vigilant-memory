@@ -166,10 +166,10 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative border-2 border-dashed rounded-3xl p-6 sm:p-8 text-center transition-all duration-200 ${
+      className={`relative border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all duration-200 ${
         isDragging
-          ? 'border-amber-600 bg-amber-50/50 dark:bg-amber-950/20 scale-[1.01]'
-          : 'border-stone-300 dark:border-stone-700 bg-stone-100/40 dark:bg-stone-900/40 hover:border-amber-500/60'
+          ? 'border-[#b45309] bg-[#fbf3e6] scale-[1.01] shadow-inner'
+          : 'border-[#9c8e7f]/50 bg-[#faf6ef]/70 hover:border-[#b45309]/70'
       }`}
     >
       <input
@@ -182,44 +182,44 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
       {importing ? (
         <div className="space-y-3 max-w-xs mx-auto py-2">
-          <Loader2 className="w-8 h-8 text-amber-600 animate-spin mx-auto" />
+          <Loader2 className="w-8 h-8 text-[#b45309] animate-spin mx-auto" />
           <div className="space-y-1">
-            <p className="text-xs font-semibold text-stone-800 dark:text-stone-200">{stage}</p>
-            <div className="w-full bg-stone-200 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden">
+            <p className="text-xs font-semibold text-[#2d241c] font-serif">{stage}</p>
+            <div className="w-full bg-[#dfd6c8] h-2 rounded-full overflow-hidden shadow-inner border border-[#c4b9a8]">
               <div
-                className="bg-amber-600 h-full transition-all duration-300"
+                className="bg-gradient-to-r from-[#d97706] to-[#b45309] h-full transition-all duration-300 shadow-sm"
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <p className="text-[10px] text-stone-400 font-mono">{percent}%</p>
+            <p className="text-[10px] text-[#786b5d] font-mono">{percent}%</p>
           </div>
         </div>
       ) : successTitle ? (
         <div className="flex flex-col items-center justify-center py-2 space-y-1 animate-in zoom-in-95">
-          <CheckCircle2 className="w-8 h-8 text-emerald-600 mb-1" />
-          <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+          <CheckCircle2 className="w-8 h-8 text-[#15803d] mb-1" />
+          <p className="text-xs font-semibold text-[#2d241c] font-serif">
             Imported "{successTitle}"
           </p>
-          <p className="text-[11px] text-stone-500 dark:text-stone-400">Ready to read offline</p>
+          <p className="text-[11px] text-[#6b5d4f]">Ready on your bookshelf</p>
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="w-12 h-12 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-xs">
+          <div className="w-12 h-12 bg-[#efe6d6] border border-[#9c8e7f]/30 text-[#854d0e] rounded-xl flex items-center justify-center mx-auto mb-2 shadow-xs">
             <UploadCloud className="w-6 h-6" />
           </div>
 
           <div>
-            <p className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-              Drag & drop EPUB book here
+            <p className="text-sm font-serif font-bold text-[#2d241c]">
+              Add EPUB to Bookshelf
             </p>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Reflowable EPUB 2 or EPUB 3 files supported
+            <p className="text-xs text-[#6b5d4f] mt-0.5">
+              Drag & drop standard EPUB 2 or EPUB 3 books
             </p>
           </div>
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="mt-2 px-4 py-2 bg-stone-200/80 hover:bg-stone-300 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-medium transition shadow-xs"
+            className="mt-2 px-4 py-2 ibooks-glossy-secondary rounded-xl text-xs font-semibold cursor-pointer shadow-xs inline-block"
           >
             Browse Files
           </button>
@@ -227,7 +227,7 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
       )}
 
       {errorMessage && (
-        <div className="mt-3 p-2.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center justify-center gap-1.5 animate-in fade-in">
+        <div className="mt-3 p-2.5 bg-[#fef2f2] border border-[#f87171] rounded-xl text-xs text-[#991b1b] flex items-center justify-center gap-1.5 animate-in fade-in">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>

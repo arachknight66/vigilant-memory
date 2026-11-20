@@ -61,66 +61,70 @@ export const MetadataModal: React.FC<MetadataModalProps> = ({ book, onClose, onS
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-stone-900/50 backdrop-blur-xs animate-backdrop"
+        className="fixed inset-0 bg-black/60 backdrop-blur-xs animate-backdrop"
       />
 
-      <div className="relative w-full max-w-lg bg-stone-50 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl shadow-2xl p-6 z-10 space-y-4 animate-modal text-stone-900 dark:text-stone-100">
-        <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
-          <div className="flex items-center gap-2">
-            <Edit3 className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <h3 className="font-bold text-base">Edit Book Details</h3>
+      <div className="relative w-full max-w-lg ibooks-linen-sheet rounded-2xl p-6 z-10 space-y-4 animate-modal text-[#2d241c]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#8e7f6f]/30">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#b45309]/15 border border-[#b45309]/30 text-[#92400e] flex items-center justify-center shadow-xs">
+              <Edit3 className="w-4 h-4" />
+            </div>
+            <h3 className="font-serif font-bold text-base text-[#2d241c] drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+              Edit Book Details
+            </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg"
+            className="p-1.5 text-[#6b5d4f] hover:text-[#2d241c] rounded-md hover:bg-black/5 transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4 text-xs">
+        <form onSubmit={handleSave} className="space-y-3.5 text-xs">
           <div>
-            <label className="block text-stone-500 dark:text-stone-400 font-semibold mb-1">
-              TITLE
+            <label className="block text-[#6b5d4f] font-semibold text-[11px] mb-1">
+              Title
             </label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-amber-600"
+              className="w-full px-3 py-2 bg-white/90 border border-[#9c8e7f] rounded-xl text-[#2d241c] focus:outline-hidden focus:ring-2 focus:ring-[#b45309] shadow-inner"
             />
           </div>
 
           <div>
-            <label className="block text-stone-500 dark:text-stone-400 font-semibold mb-1">
-              AUTHOR
+            <label className="block text-[#6b5d4f] font-semibold text-[11px] mb-1">
+              Author
             </label>
             <input
               type="text"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              className="w-full px-3 py-2 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-amber-600"
+              className="w-full px-3 py-2 bg-white/90 border border-[#9c8e7f] rounded-xl text-[#2d241c] focus:outline-hidden focus:ring-2 focus:ring-[#b45309] shadow-inner"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <label className="block text-stone-500 dark:text-stone-400 font-semibold mb-1">
-                SERIES
+              <label className="block text-[#6b5d4f] font-semibold text-[11px] mb-1">
+                Series
               </label>
               <input
                 type="text"
                 placeholder="e.g. The Lord of the Rings"
                 value={series}
                 onChange={(e) => setSeries(e.target.value)}
-                className="w-full px-3 py-2 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-amber-600"
+                className="w-full px-3 py-2 bg-white/90 border border-[#9c8e7f] rounded-xl text-[#2d241c] focus:outline-hidden focus:ring-2 focus:ring-[#b45309] shadow-inner"
               />
             </div>
 
             <div>
-              <label className="block text-stone-500 dark:text-stone-400 font-semibold mb-1">
-                BOOK #
+              <label className="block text-[#6b5d4f] font-semibold text-[11px] mb-1">
+                Book #
               </label>
               <input
                 type="number"
@@ -128,25 +132,25 @@ export const MetadataModal: React.FC<MetadataModalProps> = ({ book, onClose, onS
                 placeholder="1"
                 value={seriesIndex}
                 onChange={(e) => setSeriesIndex(e.target.value)}
-                className="w-full px-3 py-2 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-amber-600"
+                className="w-full px-3 py-2 bg-white/90 border border-[#9c8e7f] rounded-xl text-[#2d241c] focus:outline-hidden focus:ring-2 focus:ring-[#b45309] shadow-inner"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-stone-500 dark:text-stone-400 font-semibold mb-1">
-              READING STATUS
+            <label className="block text-[#6b5d4f] font-semibold text-[11px] mb-1">
+              Reading Status
             </label>
-            <div className="flex rounded-xl border border-stone-200 dark:border-stone-800 p-0.5">
+            <div className="flex rounded-xl border border-[#9c8e7f]/60 bg-[#e4ded2]/60 p-0.5 shadow-inner">
               {(['unread', 'reading', 'completed'] as ReadingStatus[]).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setStatus(st)}
-                  className={`flex-1 py-1.5 rounded-lg text-center font-medium capitalize transition ${
+                  className={`flex-1 py-1.5 rounded-lg text-center font-medium capitalize text-xs transition cursor-pointer ${
                     status === st
-                      ? 'bg-amber-600 text-white shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                      ? 'ibooks-glossy-primary shadow-xs'
+                      : 'text-[#6b5d4f] hover:text-[#2d241c]'
                   }`}
                 >
                   {st}
@@ -156,30 +160,30 @@ export const MetadataModal: React.FC<MetadataModalProps> = ({ book, onClose, onS
           </div>
 
           <div>
-            <label className="block text-stone-500 dark:text-stone-400 font-semibold mb-1">
-              TAGS (COMMA-SEPARATED)
+            <label className="block text-[#6b5d4f] font-semibold text-[11px] mb-1">
+              Tags (comma-separated)
             </label>
             <input
               type="text"
               placeholder="fiction, sci-fi, classics"
               value={tagsStr}
               onChange={(e) => setTagsStr(e.target.value)}
-              className="w-full px-3 py-2 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl text-stone-900 dark:text-stone-100 focus:outline-hidden focus:ring-2 focus:ring-amber-600"
+              className="w-full px-3 py-2 bg-white/90 border border-[#9c8e7f] rounded-xl text-[#2d241c] focus:outline-hidden focus:ring-2 focus:ring-[#b45309] shadow-inner"
             />
           </div>
 
-          <div className="pt-3 flex items-center justify-end gap-2 border-t border-stone-200 dark:border-stone-800">
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-[#8e7f6f]/30">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 rounded-xl transition"
+              className="px-4 py-2 ibooks-glossy-secondary rounded-xl text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-xl flex items-center gap-1.5 shadow-xs transition"
+              className="px-5 py-2 ibooks-glossy-primary font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-md"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Save Changes'}</span>

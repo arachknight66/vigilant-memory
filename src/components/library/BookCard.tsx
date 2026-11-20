@@ -116,10 +116,10 @@ export const BookCard: React.FC<BookCardProps> = ({
           onSelect?.();
         }}
         className={`ibooks-book-item relative cursor-pointer w-28 sm:w-34 md:w-38 lg:w-42 aspect-[2/3] rounded-[3px] ibooks-book-shadow transition-[transform,box-shadow] duration-200 active:scale-[0.98] outline-none ${
-          isEditMode ? 'animate-pulse ring-2 ring-red-500 ring-offset-2' : ''
+          isEditMode ? 'ring-2 ring-red-500/80 ring-offset-2 ring-offset-[#261406]' : ''
         } ${
           isSelected
-            ? 'ring-3 ring-amber-400 ring-offset-2 ring-offset-[#2c1407] shadow-[0_0_24px_rgba(245,158,11,0.7)] -translate-y-2 scale-[1.03] z-20'
+            ? 'ring-2 ring-amber-300 ring-offset-2 ring-offset-[#261406] shadow-[0_16px_32px_rgba(0,0,0,0.85)] -translate-y-2 scale-[1.02] z-20'
             : ''
         }`}
       >
@@ -129,23 +129,29 @@ export const BookCard: React.FC<BookCardProps> = ({
         {/* Right Edge Layered Paper Pages */}
         <div className="ibooks-book-pages" />
 
-        {/* Top-Right Diagonal Ribbon */}
+        {/* Authentic Top Silk Ribbon Bookmark */}
         {book.readingStatus === 'unread' && (
-          <div className="ibooks-ribbon-wrap">
-            <div className="ibooks-ribbon-tag ibooks-ribbon-blue">NEW</div>
-          </div>
+          <div
+            className="absolute top-0 right-3 z-10 w-4 h-6 bg-gradient-to-b from-[#2563eb] to-[#1d4ed8] shadow-md border-t border-white/40 flex items-center justify-center text-[7px] text-white font-bold"
+            style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)' }}
+            title="Unread"
+          />
         )}
         {book.readingStatus === 'reading' && (
-          <div className="ibooks-ribbon-wrap">
-            <div className="ibooks-ribbon-tag ibooks-ribbon-red">
-              {progress > 0 ? `${progress}%` : 'READING'}
-            </div>
+          <div
+            className="absolute top-0 right-3 z-10 w-5 h-7 bg-gradient-to-b from-[#dc2626] to-[#991b1b] shadow-md border-t border-white/40 flex items-start justify-center pt-0.5 text-[8px] text-white font-bold font-mono"
+            style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%)' }}
+            title={`Reading (${progress}%)`}
+          >
+            {progress > 0 ? `${progress}%` : '•'}
           </div>
         )}
         {book.readingStatus === 'completed' && (
-          <div className="ibooks-ribbon-wrap">
-            <div className="ibooks-ribbon-tag ibooks-ribbon-green">DONE</div>
-          </div>
+          <div
+            className="absolute top-0 right-3 z-10 w-4 h-6 bg-gradient-to-b from-[#16a34a] to-[#15803d] shadow-md border-t border-white/40 flex items-center justify-center text-[7px] text-white font-bold"
+            style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)' }}
+            title="Completed"
+          />
         )}
 
         {/* Cloud Badge (Synced / Stored) */}
@@ -267,10 +273,10 @@ export const BookCard: React.FC<BookCardProps> = ({
             }}
           />
           <div
-            className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-48 bg-stone-900/95 border border-amber-900/50 rounded-xl shadow-2xl p-1 z-50 text-stone-200 text-xs backdrop-blur-md animate-popover origin-bottom"
+            className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-48 ibooks-linen-dark rounded-xl shadow-2xl p-1 z-50 text-xs backdrop-blur-md animate-popover origin-bottom"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-2.5 py-1.5 border-b border-stone-800 text-[11px] font-serif font-bold text-amber-200/90 truncate">
+            <div className="px-2.5 py-1.5 border-b border-white/10 text-[11px] font-serif font-bold text-[#f7e2c0] truncate">
               {displayTitle}
             </div>
 
@@ -280,7 +286,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                   onStatusChange(book.id, 'reading');
                   setMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-900/40 hover:text-amber-200 flex items-center gap-2 transition active:scale-[0.98]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-amber-200 flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 <Clock className="w-3.5 h-3.5 text-amber-400" />
                 <span>Mark Reading</span>
@@ -291,7 +297,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                   onStatusChange(book.id, 'completed');
                   setMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-emerald-900/40 hover:text-emerald-200 flex items-center gap-2 transition active:scale-[0.98]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-200 flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Mark Finished</span>
@@ -302,7 +308,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                   onStatusChange(book.id, 'unread');
                   setMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-stone-800 hover:text-stone-100 flex items-center gap-2 transition active:scale-[0.98]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-stone-100 flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5 text-stone-400" />
                 <span>Mark Unread</span>
@@ -313,7 +319,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                   onEditMetadata(book);
                   setMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-stone-800 hover:text-stone-100 flex items-center gap-2 transition active:scale-[0.98]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 hover:text-stone-100 flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-stone-400" />
                 <span>Edit Metadata</span>
@@ -324,7 +330,7 @@ export const BookCard: React.FC<BookCardProps> = ({
                   onDelete(book.id);
                   setMenuOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-950/60 text-red-400 flex items-center gap-2 transition active:scale-[0.98]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-950/60 text-red-400 flex items-center gap-2 transition active:scale-[0.98] cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Remove Book</span>

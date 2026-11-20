@@ -48,32 +48,32 @@ export const DeleteBookModal: React.FC<DeleteBookModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-stone-950/75 backdrop-blur-md animate-backdrop"
+        className="fixed inset-0 bg-black/60 backdrop-blur-xs animate-backdrop"
         onClick={onCancel}
       />
 
-      {/* Modal Card */}
+      {/* Classic Apple Linen Dialog Card */}
       <div
-        className="relative w-full max-w-md bg-stone-900/95 border border-stone-800 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.75)] backdrop-blur-xl overflow-hidden z-10 animate-modal text-stone-100 flex flex-col"
+        className="relative w-full max-w-md ibooks-linen-sheet rounded-2xl overflow-hidden z-10 animate-modal flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Ribbon */}
-        <div className="p-6 pb-4 flex items-start gap-3.5 border-b border-stone-800">
-          <div className="w-10 h-10 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center shrink-0 shadow-xs">
+        {/* Header */}
+        <div className="p-5 pb-4 flex items-start gap-3.5 border-b border-[#8e7f6f]/30">
+          <div className="w-10 h-10 rounded-xl bg-[#dc2626]/15 border border-[#dc2626]/30 text-[#b91c1c] flex items-center justify-center shrink-0 shadow-xs">
             <Trash2 className="w-5 h-5 stroke-[2]" />
           </div>
-          <div className="flex-1 min-w-0 pr-6">
-            <span className="text-[10px] uppercase font-mono tracking-wider font-bold text-red-400">
+          <div className="flex-1 min-w-0 pr-4">
+            <span className="text-[10px] font-sans font-bold tracking-wide uppercase text-[#b91c1c]">
               Remove Book
             </span>
-            <h3 className="text-lg font-serif font-bold text-stone-100 truncate mt-0.5">
+            <h3 className="text-base font-serif font-bold text-[#2d241c] truncate mt-0.5 drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
               Remove "{title}"?
             </h3>
-            <p className="text-xs text-stone-400 truncate mt-0.5">by {author || 'Unknown Author'}</p>
+            <p className="text-xs text-[#6b5d4f] truncate mt-0.5">by {author || 'Unknown Author'}</p>
           </div>
           <button
             onClick={onCancel}
-            className="absolute top-5 right-5 p-1 text-stone-400 hover:text-stone-200 rounded-lg hover:bg-stone-800 transition"
+            className="p-1.5 text-[#6b5d4f] hover:text-[#2d241c] rounded-md hover:bg-black/5 transition"
             aria-label="Cancel removal"
           >
             <X className="w-4 h-4" />
@@ -81,48 +81,48 @@ export const DeleteBookModal: React.FC<DeleteBookModalProps> = ({
         </div>
 
         {/* Body Content */}
-        <div className="p-6 space-y-4 text-xs text-stone-300">
+        <div className="p-5 space-y-3.5 text-xs text-[#4a3f35]">
           <p className="leading-relaxed">
-            This book will be removed from your active bookshelf. You can undo this action immediately after removal.
+            This book will be removed from your bookshelf. You can undo this action immediately after removal.
           </p>
 
           {/* Preservation Reassurance */}
-          <div className="p-3 bg-stone-800/50 border border-stone-800 rounded-2xl flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <div className="text-[11px] leading-relaxed text-stone-400">
-              <span className="font-semibold text-stone-200">Reading records safe: </span>
-              Your bookmarks, highlights, vocabulary items, and reading analytics remain preserved in your offline database.
+          <div className="p-3 bg-[#ede4d4]/70 border border-[#8e7f6f]/25 rounded-xl flex items-start gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-[#92400e] shrink-0 mt-0.5" />
+            <div className="text-[11px] leading-relaxed text-[#5c4e40]">
+              <span className="font-semibold text-[#2d241c]">Reading records preserved: </span>
+              Your bookmarks, notes, vocabulary cards, and reading history remain securely stored in your local database.
             </div>
           </div>
 
           {/* Permanent Wipe Checkbox */}
-          <label className="flex items-start gap-2.5 p-3 rounded-2xl hover:bg-stone-800/40 cursor-pointer transition border border-transparent hover:border-stone-800">
+          <label className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-black/5 cursor-pointer transition border border-transparent">
             <input
               type="checkbox"
               checked={deletePermanent}
               onChange={(e) => setDeletePermanent(e.target.checked)}
-              className="mt-0.5 rounded border-stone-700 text-red-600 focus:ring-red-500 bg-stone-800"
+              className="mt-0.5 rounded border-[#8e7f6f] text-red-600 focus:ring-red-500 bg-white"
             />
             <div className="text-[11px] leading-relaxed">
-              <span className="font-semibold text-stone-200">Purge offline assets & cache</span>
-              <p className="text-stone-500">
-                Permanently purge all unpacked chapters, fonts, images, and full-text search indexes from IndexedDB to reclaim storage space.
+              <span className="font-semibold text-[#2d241c]">Purge offline assets</span>
+              <p className="text-[#756758]">
+                Delete unpacked chapters and search indices to free up local device storage.
               </p>
             </div>
           </label>
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-stone-950/60 border-t border-stone-800/80 flex items-center justify-end gap-2.5">
+        <div className="p-3.5 bg-[#e4ded2]/80 border-t border-[#8e7f6f]/30 flex items-center justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded-xl text-xs font-medium text-stone-300 hover:bg-stone-800 transition press-feedback"
+            className="px-4 py-2 ibooks-glossy-secondary rounded-xl text-xs font-medium cursor-pointer"
           >
-            Cancel (Esc)
+            Cancel
           </button>
           <button
             onClick={() => onConfirm(book.id, deletePermanent)}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-md flex items-center gap-1.5 transition press-feedback"
+            className="px-4 py-2 ibooks-glossy-danger rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-md"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>{deletePermanent ? 'Permanently Delete' : 'Remove Book'}</span>

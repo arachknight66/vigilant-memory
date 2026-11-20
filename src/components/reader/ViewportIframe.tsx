@@ -68,6 +68,8 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
   ) => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const controllerRef = useRef<ViewportController | null>(null);
+    const viewportCallbacks = useRef({ onMetricsChange, onPageTurn });
+    viewportCallbacks.current = { onMetricsChange, onPageTurn };
     const [isLoaded, setIsLoaded] = useState(false);
     const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
@@ -92,11 +94,12 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       if (!iframeRef.current) return;
 
       const controller = new ViewportController(iframeRef.current, {
-        onMetricsChange,
-        onPageTurn,
+        onMetricsChange: (metrics) => viewportCallbacks.current.onMetricsChange(metrics),
+        onPageTurn: (anchor, chars) => viewportCallbacks.current.onPageTurn(anchor, chars),
       });
       controllerRef.current = controller;
-    }, [onMetricsChange, onPageTurn]);
+      return () => { controllerRef.current = null; };
+    }, []);
 
     // Load chapter content from IndexedDB and set srcdoc
     useEffect(() => {

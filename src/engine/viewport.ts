@@ -325,7 +325,7 @@ export class ViewportController {
    */
   public goToPage(p: number): void {
     const targetPage = Math.max(0, Math.min(p, this.metrics.totalPages - 1));
-    this.metrics.currentPage = targetPage;
+    this.metrics = { ...this.metrics, currentPage: targetPage };
 
     const win = this.contentWindow;
     if (win && this.metrics.columnStride > 0) {

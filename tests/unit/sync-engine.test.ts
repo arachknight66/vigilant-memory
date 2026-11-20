@@ -186,7 +186,11 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
       createdAt: now,
     });
 
-    expect(await db.sync_outbox.count()).toBe(1);
+    await db.sync_outbox.put({
+      entityType: 'books', entityId: bookId,
+      hlc: '001795000000000:0001:dev-1', createdAt: now,
+    });
+    expect(await db.sync_outbox.count()).toBe(2);
 
     await syncEngine.pushOutboxBatch(userId);
 
@@ -203,6 +207,8 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
       ]),
       { onConflict: 'user_id,id' },
     );
+
+    expect(upsertSpy.mock.calls[0][0]).toHaveLength(1);
 
     // Verify outbox was cleared
     expect(await db.sync_outbox.count()).toBe(0);
@@ -285,8 +291,8 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
     expect(pulledBook?.isDownloaded).toBe(false);
     expect(pulledBook?.cloudSyncStatus).toBe('synced');
 
-    // Verify global_revision cursor was advanced
-    const cursor = await db.sync_cursors.get('global_revision');
+    // Verify only the active account's cursor was advanced.
+    const cursor = (await db.sync_cursors.toArray()).find(({ key }) => key.endsWith(userId));
     expect(cursor?.value).toBe(remoteServerRevision);
   });
 });

@@ -1,9 +1,16 @@
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { expect, test } from '@playwright/test';
 import { buildGoldenEpub2Alice } from '../fixtures/build-golden-epubs';
 
-test('a cloud-only shelf book retries a failed download and opens its chapter', async ({ page }) => {
+test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, hasTouch }) => {
   const userId = '11111111-1111-4111-8111-111111111111';
-  const bytes = Array.from(buildGoldenEpub2Alice());
+  const archive = unzipSync(buildGoldenEpub2Alice());
+  const chapterPath = 'OEBPS/Text/chapter1.xhtml';
+  const paragraphs = Array.from({ length: 80 }, (_, index) =>
+    `<p>Alice followed the rabbit through the garden. She paused by the hedge and counted ${index} white flowers before continuing down the path.</p>`,
+  ).join('');
+  archive[chapterPath] = strToU8(strFromU8(archive[chapterPath]).replace('</body>', paragraphs + '</body>'));
+  const bytes = Array.from(zipSync(archive));
   const backend = 'https://vm-test.supabase.co';
   await page.addInitScript(({ userId, backend }) => {
     localStorage.setItem('vigilant_supabase_url', backend);
@@ -32,7 +39,7 @@ test('a cloud-only shelf book retries a failed download and opens its chapter', 
   });
 
   await page.goto('/#library');
-  await expect(page.getByRole('heading', { name: 'Books', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Search Library', exact: true })).toBeVisible();
   await page.evaluate(async ({ bytes, userId }) => {
     const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
     const bookId = await new Promise<string>((resolve, reject) => {
@@ -77,5 +84,18 @@ test('a cloud-only shelf book retries a failed download and opens its chapter', 
   await expect.poll(() => chapter.locator('link[rel="stylesheet"]').evaluate((link) =>
     Boolean((link as HTMLLinkElement).sheet),
   )).toBe(true);
+  const viewport = page.locator('iframe[title="EPUB Chapter Viewport"]');
+  const bounds = await viewport.boundingBox();
+  if (!bounds) throw new Error('Reader viewport is missing');
+  if (!hasTouch) await chapter.getByText('Chapter I: Down the Rabbit-Hole', { exact: true }).click();
+  const nextPage = () => hasTouch
+    ? page.touchscreen.tap(bounds.x + bounds.width * 0.92, bounds.y + bounds.height * 0.5)
+    : page.keyboard.press('ArrowRight');
+  const scrollLeft = () => chapter.locator('html').evaluate((html) => html.ownerDocument.defaultView!.scrollX);
+  await nextPage();
+  await expect.poll(scrollLeft).toBeGreaterThan(0);
+  const firstTurn = await scrollLeft();
+  await nextPage();
+  await expect.poll(scrollLeft).toBeGreaterThan(firstTurn);
   expect(downloads).toBe(2);
 });

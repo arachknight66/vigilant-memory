@@ -9,7 +9,7 @@
  */
 
 import { db } from '../db/database';
-import { getSupabaseClient } from './supabase-client';
+import { getSupabaseClient, getSupabaseCredentials } from './supabase-client';
 import { getDefaultHlc, compareHlc } from './hlc';
 import type { ImportWorkerRequest, ImportWorkerResponse } from '../workers/epub-import.worker';
 import { requestEpubStorage } from './epub-storage';
@@ -56,6 +56,7 @@ export class SyncEngine {
   };
   private listeners: Set<SyncStateListener> = new Set();
   private initialized = false;
+  private syncRequested = false;
 
   private constructor() {}
 
@@ -137,6 +138,7 @@ export class SyncEngine {
    */
   public async runFullSync(): Promise<{ success: boolean; error?: string }> {
     if (this.isSyncing) {
+      this.syncRequested = true;
       return { success: true };
     }
 
@@ -194,6 +196,10 @@ export class SyncEngine {
       return { success: false, error: errorMessage };
     } finally {
       this.isSyncing = false;
+      if (this.syncRequested) {
+        this.syncRequested = false;
+        this.scheduleDebouncedSync(300);
+      }
       setTimeout(() => {
         if (!this.isSyncing) {
           this.updateState({ statusMessage: null });
@@ -281,27 +287,20 @@ export class SyncEngine {
     const outboxItems = await db.sync_outbox.orderBy('seq').limit(100).toArray();
     if (outboxItems.length === 0) return;
 
-    // Sort by foreign-key dependency order (ADR-008 §4.2)
-    const sorted = [...outboxItems].sort((a, b) => {
-      const orderA = SYNC_ENTITY_ORDER.indexOf(a.entityType);
-      const orderB = SYNC_ENTITY_ORDER.indexOf(b.entityType);
-      return orderA - orderB;
-    });
-
-    // Group by entityType
-    const grouped = new Map<SyncEntityType, typeof outboxItems>();
-    for (const item of sorted) {
-      if (!grouped.has(item.entityType)) {
-        grouped.set(item.entityType, []);
-      }
-      grouped.get(item.entityType)!.push(item);
+    const grouped = new Map<string, typeof outboxItems>();
+    for (const item of outboxItems) {
+      const key = `${item.entityType}:${item.entityId}`;
+      const entries = grouped.get(key);
+      if (entries) entries.push(item);
+      else grouped.set(key, [item]);
     }
 
     const successfulSeqs: number[] = [];
-
+    const failedTables: SyncEntityType[] = [];
     for (const entityType of SYNC_ENTITY_ORDER) {
-      const items = grouped.get(entityType);
-      if (!items || items.length === 0) continue;
+      const items = Array.from(grouped.values(), (entries) => entries[0])
+        .filter((item) => item.entityType === entityType);
+      if (items.length === 0) continue;
 
       try {
         switch (entityType) {
@@ -573,13 +572,17 @@ export class SyncEngine {
           }
         }
       } catch (tableErr) {
+        failedTables.push(entityType);
         console.warn(`[SyncEngine] Error pushing outbox for ${entityType}:`, tableErr);
       }
     }
 
-    if (successfulSeqs.length > 0) {
-      await db.sync_outbox.bulkDelete(successfulSeqs);
-    }
+    const accepted = new Set(successfulSeqs);
+    const drained = Array.from(grouped.values())
+      .filter(([item]) => item.seq !== undefined && accepted.has(item.seq))
+      .flatMap((entries) => entries.flatMap((item) => item.seq === undefined ? [] : [item.seq]));
+    if (drained.length > 0) await db.sync_outbox.bulkDelete(drained);
+    if (failedTables.length) throw new Error(`Could not sync ${failedTables.join(', ')}. Try again.`);
   }
 
   /**
@@ -589,7 +592,9 @@ export class SyncEngine {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    const cursorRecord = await db.sync_cursors.get('global_revision');
+    const backend = getSupabaseCredentials()?.url ?? 'default';
+    const cursorKey = `revision:${backend}:${userId}`;
+    const cursorRecord = await db.sync_cursors.get(cursorKey);
     let currentCursor = typeof cursorRecord?.value === 'number' ? cursorRecord.value : 0;
     let maxRevisionObserved = currentCursor;
 
@@ -602,7 +607,8 @@ export class SyncEngine {
       .order('server_revision', { ascending: true })
       .limit(500);
 
-    if (!booksErr && remoteBooks) {
+    if (booksErr) throw booksErr;
+    if (remoteBooks) {
       for (const row of remoteBooks) {
         if (!row.id || !row.user_id) continue;
         const local = await db.books.get(row.id);
@@ -899,7 +905,7 @@ export class SyncEngine {
 
     // Advance cursor if changes were processed
     if (maxRevisionObserved > currentCursor) {
-      await db.sync_cursors.put({ key: 'global_revision', value: maxRevisionObserved });
+      await db.sync_cursors.put({ key: cursorKey, value: maxRevisionObserved });
     }
   }
 

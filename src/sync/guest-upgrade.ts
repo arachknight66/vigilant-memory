@@ -1,6 +1,7 @@
 import { db } from '../db/database';
 import { getDefaultHlc } from './hlc';
 import { OutboxRepository } from '../db/repositories/OutboxRepository';
+import { zipSync } from 'fflate';
 
 export interface UpgradeSummary {
   bookCount: number;
@@ -23,6 +24,7 @@ export async function upgradeGuestToAuthenticatedUser(authenticatedUserId: strin
     'rw',
     [
       db.books,
+      db.book_resources,
       db.device_reading_states,
       db.annotations,
       db.collections,
@@ -49,14 +51,29 @@ export async function upgradeGuestToAuthenticatedUser(authenticatedUserId: strin
           hlc,
         });
 
-        // Stage binary in pending_uploads if not already present
+        // Stage binary in pending_uploads if not already present or reconstruct from book_resources
         const hasUpload = await db.pending_uploads.get(book.id);
-        if (!hasUpload) {
-          // Reconstruct raw buffer from book_resources or dummy blob
+        if (!hasUpload || hasUpload.blob.size === 0) {
+          const resources = await db.book_resources.where('bookId').equals(book.id).toArray();
+          let blob: Blob;
+          if (resources.length > 0) {
+            const epubEntries: Record<string, [Uint8Array, { level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }]> = {
+              mimetype: [new TextEncoder().encode('application/epub+zip'), { level: 0 }],
+            };
+            for (const res of resources) {
+              if (res.path === 'mimetype') continue;
+              epubEntries[res.path] = [res.data, { level: 6 }];
+            }
+            const epubBytes = zipSync(epubEntries);
+            blob = new Blob([epubBytes as BlobPart], { type: 'application/epub+zip' });
+          } else {
+            blob = new Blob([], { type: 'application/epub+zip' });
+          }
+
           await db.pending_uploads.put({
             bookId: book.id,
             userId: authenticatedUserId,
-            blob: new Blob([], { type: 'application/epub+zip' }),
+            blob,
             createdAt: now,
             retryCount: 0,
           });

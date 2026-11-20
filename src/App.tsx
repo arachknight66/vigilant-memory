@@ -12,6 +12,8 @@ import { LandingPage } from './components/landing/LandingPage';
 import { AuthPage } from './components/auth/AuthPage';
 import { NotFoundPage } from './components/error/NotFoundPage';
 import { getSupabaseClient } from './sync/supabase-client';
+import { syncEngine } from './sync/sync-engine';
+import { upgradeGuestToAuthenticatedUser } from './sync/guest-upgrade';
 import type { TextAnchor } from './types/domain';
 import {
   BookOpen,
@@ -39,6 +41,11 @@ export const App: React.FC = () => {
 
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
 
+  // Initialize sync engine & background listeners
+  useEffect(() => {
+    syncEngine.init();
+  }, []);
+
   // Check Supabase authentication session
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -49,15 +56,31 @@ export const App: React.FC = () => {
     }
 
     supabase.auth.getSession().then(({ data }) => {
-      setAuthUser(data.session?.user || null);
+      const user = data.session?.user || null;
+      setAuthUser(user);
       setAuthInitialized(true);
+      if (user) {
+        upgradeGuestToAuthenticatedUser(user.id)
+          .catch(() => {})
+          .finally(() => {
+            syncEngine.runFullSync().catch(() => {});
+          });
+      }
     });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user || null;
       setAuthUser(user);
       setAuthInitialized(true);
-      if (!user) {
+      if (user) {
+        if (event === 'SIGNED_IN') {
+          upgradeGuestToAuthenticatedUser(user.id)
+            .catch(() => {})
+            .finally(() => {
+              syncEngine.runFullSync().catch(() => {});
+            });
+        }
+      } else {
         // Exit reader & library when signed out
         setActiveBookId(null);
         const currentHash = window.location.hash.toLowerCase();

@@ -4,6 +4,7 @@ import { db } from '../../db/database';
 import { SessionRepository, type StreakStats } from '../../db/repositories/SessionRepository';
 import { PreferenceRepository } from '../../db/repositories/PreferenceRepository';
 import { getSupabaseClient } from '../../sync/supabase-client';
+import { syncEngine } from '../../sync/sync-engine';
 import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 import type { ThemeName } from '../../types/domain';
 import { AnimatedCounter } from '../ui/animated-counter';
@@ -143,14 +144,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     onSignOut?.();
   };
 
+  // Subscribe to live background sync state
+  useEffect(() => {
+    return syncEngine.subscribe((state) => {
+      setIsSyncing(state.isSyncing);
+      if (state.statusMessage) {
+        setSyncStatus(state.statusMessage);
+      }
+    });
+  }, []);
+
   // Trigger manual sync
   const handleManualSync = async () => {
     setIsSyncing(true);
-    setSyncStatus('Synthesizing delta mutations...');
+    setSyncStatus('Connecting to Cloud...');
     try {
-      // Simulate/trigger sync tick
-      await new Promise((r) => setTimeout(r, 650));
-      setSyncStatus('Whispersync up to date');
+      const res = await syncEngine.runFullSync();
+      if (res.success) {
+        setSyncStatus('Whispersync up to date');
+      } else {
+        setSyncStatus(res.error || 'Sync failed');
+      }
       setTimeout(() => setSyncStatus(null), 3500);
     } catch {
       setSyncStatus('Sync complete offline');

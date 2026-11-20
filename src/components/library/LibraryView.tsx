@@ -29,6 +29,7 @@ import {
 import type { ImportDuplicatePolicy } from '../../engine/importer';
 import type { ImportWorkerRequest, ImportWorkerResponse } from '../../workers/epub-import.worker';
 import { seedClassicLibrary } from '../../utils/sampleLibrary';
+import { syncEngine } from '../../sync/sync-engine';
 
 interface LibraryViewProps {
   onOpenBook: (bookId: string) => void;
@@ -116,6 +117,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     }
 
     setBookToDelete(null);
+    syncEngine.scheduleDebouncedSync(1000);
 
     if (!permanent) {
       setUndoToast({
@@ -358,6 +360,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       if (res.requestId === requestId && res.type === 'IMPORT_SUCCESS') {
         worker.terminate();
         setDuplicateData(null);
+        syncEngine.scheduleDebouncedSync(300);
       }
     };
 
@@ -659,7 +662,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             </div>
             <ImportDropzone
               userId={userId}
-              onImportComplete={() => setShowImport(false)}
+              onImportComplete={() => {
+                setShowImport(false);
+                syncEngine.scheduleDebouncedSync(300);
+              }}
               onDuplicateDetected={(data) => setDuplicateData(data)}
             />
           </div>
@@ -943,6 +949,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         <MetadataModal
           book={editingBook}
           onClose={() => setEditingBook(null)}
+          onSaved={() => syncEngine.scheduleDebouncedSync(1000)}
         />
       )}
 

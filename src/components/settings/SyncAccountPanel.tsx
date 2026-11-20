@@ -6,8 +6,9 @@ import {
   clearSupabaseCredentials,
 } from '../../sync/supabase-client';
 import { upgradeGuestToAuthenticatedUser } from '../../sync/guest-upgrade';
+import { syncEngine } from '../../sync/sync-engine';
 import { db } from '../../db/database';
-import { Cloud, User, CheckCircle2, AlertCircle, Smartphone, LogOut } from 'lucide-react';
+import { Cloud, User, CheckCircle2, AlertCircle, Smartphone, LogOut, RefreshCw } from 'lucide-react';
 
 interface SyncAccountPanelProps {
   onSignOut?: () => void;
@@ -116,10 +117,30 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
       const summary = await upgradeGuestToAuthenticatedUser(authUser.id);
       setGuestCount(0);
       setStatusMessage({
-        text: `Adopted ${summary.bookCount} books and ${summary.annotationCount} annotations into your account!`,
+        text: `Adopted ${summary.bookCount} books and ${summary.annotationCount} annotations into your account! Syncing to cloud...`,
+      });
+      await syncEngine.runFullSync();
+      setStatusMessage({
+        text: `Successfully synced ${summary.bookCount} books to your cloud storage!`,
       });
     } catch (err: any) {
       setStatusMessage({ text: err.message || 'Failed to adopt guest items', error: true });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleManualSyncNow = async () => {
+    setLoading(true);
+    try {
+      const res = await syncEngine.runFullSync();
+      if (res.success) {
+        setStatusMessage({ text: 'Cloud sync completed successfully!' });
+      } else {
+        setStatusMessage({ text: res.error || 'Cloud sync failed', error: true });
+      }
+    } catch (err: any) {
+      setStatusMessage({ text: err.message || 'Sync failed', error: true });
     } finally {
       setLoading(false);
     }
@@ -232,13 +253,23 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
                     Signed in as {authUser.email}
                   </span>
                 </div>
-                <button
-                  onClick={handleSignOut}
-                  className="px-3 py-1.5 bg-red-600/15 hover:bg-red-600 text-red-600 hover:text-white border border-red-500/30 rounded-lg text-xs font-semibold transition active:scale-[0.97] flex items-center gap-1.5"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleManualSyncNow}
+                    disabled={loading}
+                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition active:scale-[0.97] flex items-center gap-1.5"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    <span>Sync Now</span>
+                  </button>
+                  <button
+                    onClick={handleSignOut}
+                    className="px-3 py-1.5 bg-red-600/15 hover:bg-red-600 text-red-600 hover:text-white border border-red-500/30 rounded-lg text-xs font-semibold transition active:scale-[0.97] flex items-center gap-1.5"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
               </div>
 
               {guestCount > 0 && (

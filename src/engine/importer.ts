@@ -58,12 +58,14 @@ export async function importEpubBuffer(
   // 1. Compute SHA-256 and deterministic UUID v5 bookId
   options.onProgress?.('hashing', 10);
   const { fileHash, bookId: computedBookId } = await computeFileHashAndBookId(bytes);
-  const bookId = options.replaceTargetBookId || computedBookId;
+  const bookId =
+    options.replaceTargetBookId ||
+    (duplicatePolicy === 'import_separate' ? crypto.randomUUID() : computedBookId);
 
-  // 2. Exact duplicate detection (ADR-006)
+  // 2. Exact duplicate detection (ADR-006, scoped per user)
   if (duplicatePolicy === 'detect') {
     const existingExact = await db.books.get(bookId);
-    if (existingExact && !existingExact.deletedAt) {
+    if (existingExact && existingExact.userId === userId && !existingExact.deletedAt) {
       return {
         isDuplicate: true,
         matchType: 'exact_hash',

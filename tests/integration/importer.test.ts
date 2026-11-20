@@ -119,4 +119,23 @@ describe('EPUB Import Pipeline & Golden Corpus Integration', () => {
       expect(res2.matchType).toBe('exact_hash');
     }
   });
+
+  it('8. multi-user isolation: different users importing the same book do not trigger duplicate modals', async () => {
+    const buffer = buildGoldenEpub2Alice();
+
+    // User A imports
+    const resA = await importEpubBuffer(buffer, { userId: 'user-alpha' });
+    expect('isDuplicate' in resA).toBe(false);
+
+    // User B imports the identical file
+    const resB = await importEpubBuffer(buffer, { userId: 'user-beta' });
+    expect('isDuplicate' in resB).toBe(false);
+
+    // User B imports the identical file AGAIN (same user)
+    const resB2 = await importEpubBuffer(buffer, { userId: 'user-beta' });
+    expect('isDuplicate' in resB2).toBe(true);
+    if ('isDuplicate' in resB2) {
+      expect(resB2.matchType).toBe('exact_hash');
+    }
+  });
 });

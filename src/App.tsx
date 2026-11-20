@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PreferenceRepository } from './db/repositories/PreferenceRepository';
+import { db } from './db/database';
 import { LibraryView } from './components/library/LibraryView';
 import { VocabularyView } from './components/vocabulary/VocabularyView';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
@@ -231,6 +232,34 @@ export const App: React.FC = () => {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    // Clean local user storage so the next user starts with a completely separate library space (ADR-013)
+    await db.transaction(
+      'rw',
+      [
+        db.books,
+        db.book_resources,
+        db.book_search_chunks,
+        db.device_reading_states,
+        db.annotations,
+        db.collections,
+        db.book_collections,
+        db.vocabulary_items,
+        db.reading_sessions,
+        db.sync_outbox,
+      ],
+      async () => {
+        await db.books.clear();
+        await db.book_resources.clear();
+        await db.book_search_chunks.clear();
+        await db.device_reading_states.clear();
+        await db.annotations.clear();
+        await db.collections.clear();
+        await db.book_collections.clear();
+        await db.vocabulary_items.clear();
+        await db.reading_sessions.clear();
+        await db.sync_outbox.clear();
+      },
+    );
     setAuthUser(null);
     setActiveBookId(null);
     setCurrentView('landing');
@@ -455,14 +484,24 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 h-full overflow-y-auto pb-20 md:pb-0 overscroll-y-contain">
-        {activeTab === 'library' && <LibraryView onOpenBook={handleOpenBook} />}
-        {activeTab === 'vocabulary' && (
-          <VocabularyView onJumpToBookAnchor={handleJumpToPassage} />
+        {activeTab === 'library' && (
+          <LibraryView onOpenBook={handleOpenBook} userId={authUser?.id || 'local'} />
         )}
-        {activeTab === 'analytics' && <AnalyticsView />}
-        {activeTab === 'settings' && <SettingsView onSignOut={handleSignOut} />}
+        {activeTab === 'vocabulary' && (
+          <VocabularyView
+            onJumpToBookAnchor={handleJumpToPassage}
+            userId={authUser?.id || 'local'}
+          />
+        )}
+        {activeTab === 'analytics' && (
+          <AnalyticsView userId={authUser?.id || 'local'} />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsView onSignOut={handleSignOut} userId={authUser?.id || 'local'} />
+        )}
         {activeTab === 'profile' && (
           <ProfileView
+            userId={authUser?.id || 'local'}
             onNavigateToAuth={(isUp) => navigateTo('auth', isUp)}
             onNavigateToSettings={() => {
               setActiveTab('settings');

@@ -32,12 +32,13 @@ import { seedClassicLibrary } from '../../utils/sampleLibrary';
 
 interface LibraryViewProps {
   onOpenBook: (bookId: string) => void;
+  userId?: string;
 }
 
 type SortOption = 'lastRead' | 'title' | 'author' | 'progress';
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
-  const books = useLiveQuery(() => BookRepository.getAll(), []) || [];
+export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local' }) => {
+  const books = useLiveQuery(() => BookRepository.getAll(userId), [userId]) || [];
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ReadingStatus>('all');
@@ -363,7 +364,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
     const req: ImportWorkerRequest = {
       type: 'IMPORT_EPUB_BUFFER',
       requestId,
-      userId: 'local',
+      userId,
       fileName,
       buffer,
       duplicatePolicy: policy,
@@ -657,6 +658,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook }) => {
               </button>
             </div>
             <ImportDropzone
+              userId={userId}
               onImportComplete={() => setShowImport(false)}
               onDuplicateDetected={(data) => setDuplicateData(data)}
             />

@@ -32,6 +32,7 @@ interface ProfileViewProps {
   onNavigateToSettings: () => void;
   onNavigateToLibrary: () => void;
   onSignOut?: () => void;
+  userId?: string;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -39,17 +40,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onNavigateToSettings,
   onNavigateToLibrary,
   onSignOut,
+  userId = 'local',
 }) => {
-  // Domain data queries
-  const books = useLiveQuery(() => db.books.toArray(), []) || [];
-  const annotations = useLiveQuery(() => db.annotations.toArray(), []) || [];
-  const vocabItems = useLiveQuery(() => db.vocabulary_items.toArray(), []) || [];
-  const sessions = useLiveQuery(() => SessionRepository.getSessionsForUser(), []) || [];
-  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
-  const outboxCount = useLiveQuery(() => db.sync_outbox.count(), []) || 0;
-
   // Supabase Auth status
   const [authUser, setAuthUser] = useState<any | null>(null);
+
+  const effectiveUserId = (userId !== 'local' ? userId : null) || authUser?.id || 'local';
+
+  // Domain data queries scoped to the active user
+  const books = useLiveQuery(() => db.books.where('userId').equals(effectiveUserId).filter((b) => !b.deletedAt).toArray(), [effectiveUserId]) || [];
+  const annotations = useLiveQuery(() => db.annotations.where('userId').equals(effectiveUserId).filter((a) => !a.deletedAt).toArray(), [effectiveUserId]) || [];
+  const vocabItems = useLiveQuery(() => db.vocabulary_items.where('userId').equals(effectiveUserId).filter((v) => !v.deletedAt).toArray(), [effectiveUserId]) || [];
+  const sessions = useLiveQuery(() => SessionRepository.getSessionsForUser(effectiveUserId), [effectiveUserId]) || [];
+  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(effectiveUserId), [effectiveUserId]);
+  const outboxCount = useLiveQuery(() => db.sync_outbox.count(), []) || 0;
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [copiedDeviceId, setCopiedDeviceId] = useState(false);
@@ -97,8 +101,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Compute streaks and reading totals
   useEffect(() => {
-    SessionRepository.calculateStreak('local', dailyGoal).then(setStats);
-  }, [sessions, dailyGoal]);
+    SessionRepository.calculateStreak(effectiveUserId, dailyGoal).then(setStats);
+  }, [effectiveUserId, sessions, dailyGoal]);
 
   // Today's reading minutes
   const todaySeconds = sessions

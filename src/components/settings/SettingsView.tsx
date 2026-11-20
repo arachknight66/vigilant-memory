@@ -9,14 +9,15 @@ import { Sun, Moon, Coffee, BookOpen } from 'lucide-react';
 
 interface SettingsViewProps {
   onSignOut?: () => void;
+  userId?: string;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut }) => {
-  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
+export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, userId = 'local' }) => {
+  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
   const currentTheme = preferences?.theme || 'sepia';
 
   const handleThemeChange = (theme: ThemeName) => {
-    PreferenceRepository.updateTheme('local', theme).catch(console.error);
+    PreferenceRepository.updateTheme(userId, theme).catch(console.error);
     document.documentElement.setAttribute('data-theme', theme);
   };
 
@@ -96,7 +97,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut }) => {
       <SyncAccountPanel onSignOut={onSignOut} />
 
       {/* Storage Quota Panel */}
-      <StorageQuotaPanel />
+      <StorageQuotaPanel userId={userId} />
 
       {/* Backup & Restore Panel */}
       <BackupRestorePanel />

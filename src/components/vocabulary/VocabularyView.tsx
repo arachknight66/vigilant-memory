@@ -15,10 +15,14 @@ import {
 
 interface VocabularyViewProps {
   onJumpToBookAnchor?: (bookId: string, anchor: TextAnchor) => void;
+  userId?: string;
 }
 
-export const VocabularyView: React.FC<VocabularyViewProps> = ({ onJumpToBookAnchor }) => {
-  const items = useLiveQuery(() => VocabularyRepository.getAll(), []) || [];
+export const VocabularyView: React.FC<VocabularyViewProps> = ({
+  onJumpToBookAnchor,
+  userId = 'local',
+}) => {
+  const items = useLiveQuery(() => VocabularyRepository.getAll(userId), [userId]) || [];
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | VocabularyStatus>('all');

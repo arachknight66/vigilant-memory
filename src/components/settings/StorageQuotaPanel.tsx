@@ -3,8 +3,16 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
 import { HardDrive, Trash2, CheckCircle2 } from 'lucide-react';
 
-export const StorageQuotaPanel: React.FC = () => {
-  const books = useLiveQuery(() => db.books.filter((b) => !b.deletedAt).toArray(), []) || [];
+interface StorageQuotaPanelProps {
+  userId?: string;
+}
+
+export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = 'local' }) => {
+  const books =
+    useLiveQuery(
+      () => db.books.where('userId').equals(userId).filter((b) => !b.deletedAt).toArray(),
+      [userId],
+    ) || [];
   const [usageBytes, setUsageBytes] = useState<number>(0);
   const [quotaBytes, setQuotaBytes] = useState<number>(0);
   const [message, setMessage] = useState<string | null>(null);

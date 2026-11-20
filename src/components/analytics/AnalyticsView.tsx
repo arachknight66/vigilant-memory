@@ -8,10 +8,14 @@ import { StreakBanner } from './StreakBanner';
 import { GoalConfigModal } from './GoalConfigModal';
 import { Clock, BookCheck, Gauge, Flame, Calendar, BookOpen } from 'lucide-react';
 
-export const AnalyticsView: React.FC = () => {
-  const sessions = useLiveQuery(() => SessionRepository.getSessionsForUser(), []) || [];
-  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
-  const books = useLiveQuery(() => db.books.toArray(), []) || [];
+interface AnalyticsViewProps {
+  userId?: string;
+}
+
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ userId = 'local' }) => {
+  const sessions = useLiveQuery(() => SessionRepository.getSessionsForUser(userId), [userId]) || [];
+  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
+  const books = useLiveQuery(() => db.books.where('userId').equals(userId).toArray(), [userId]) || [];
 
   const [stats, setStats] = useState<StreakStats>({
     currentStreak: 0,
@@ -32,8 +36,8 @@ export const AnalyticsView: React.FC = () => {
   const todayMinutes = Math.round(todaySeconds / 60);
 
   useEffect(() => {
-    SessionRepository.calculateStreak('local', dailyGoal).then(setStats);
-  }, [sessions, dailyGoal]);
+    SessionRepository.calculateStreak(userId, dailyGoal).then(setStats);
+  }, [userId, sessions, dailyGoal]);
 
   // Overall metric totals
   const totalHours = (stats.totalReadingSeconds / 3600).toFixed(1);
@@ -252,6 +256,7 @@ export const AnalyticsView: React.FC = () => {
       {isGoalModalOpen && (
         <GoalConfigModal
           isOpen={true}
+          userId={userId}
           currentGoalMinutes={dailyGoal}
           onClose={() => setIsGoalModalOpen(false)}
           onSaved={() => {}}

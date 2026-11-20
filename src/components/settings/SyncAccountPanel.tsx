@@ -119,7 +119,8 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
       setStatusMessage({
         text: `Adopted ${summary.bookCount} books and ${summary.annotationCount} annotations into your account! Syncing to cloud...`,
       });
-      await syncEngine.runFullSync();
+      const result = await syncEngine.runFullSync();
+      if (!result.success) throw new Error(result.error || 'Cloud sync failed.');
       setStatusMessage({
         text: `Successfully synced ${summary.bookCount} books to your cloud storage!`,
       });

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
+import { getSupabaseClient } from '../../sync/supabase-client';
+import { requestEpubStorage } from '../../sync/epub-storage';
+import { syncEngine } from '../../sync/sync-engine';
 import { HardDrive, Trash2, CheckCircle2 } from 'lucide-react';
 
 interface StorageQuotaPanelProps {
@@ -8,11 +11,17 @@ interface StorageQuotaPanelProps {
 }
 
 export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = 'local' }) => {
-  const books =
+  const allBooks =
     useLiveQuery(
-      () => db.books.where('userId').equals(userId).filter((b) => !b.deletedAt).toArray(),
+      () => db.books.where('userId').equals(userId).toArray(),
       [userId],
     ) || [];
+  const books = allBooks.filter((book) => !book.deletedAt);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [cloudUsage, setCloudUsage] = useState<{ usedBytes: number; limitBytes: number }>();
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [usageBytes, setUsageBytes] = useState<number>(0);
   const [quotaBytes, setQuotaBytes] = useState<number>(0);
   const [message, setMessage] = useState<string | null>(null);
@@ -28,20 +37,67 @@ export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = '
 
   useEffect(() => {
     refreshStorage();
-  }, [books]);
+  }, [allBooks.length]);
 
   const usageMb = (usageBytes / (1024 * 1024)).toFixed(1);
   const quotaGb = (quotaBytes / (1024 * 1024 * 1024)).toFixed(1);
   const percentUsed = quotaBytes > 0 ? ((usageBytes / quotaBytes) * 100).toFixed(1) : '0';
 
-  const handleOffloadBook = async (bookId: string, title: string) => {
-    await db.transaction('rw', [db.books, db.book_resources], async () => {
-      await db.book_resources.where('bookId').equals(bookId).delete();
-      await (db.books as any).where('id').equals(bookId).modify({
-        isDownloaded: false,
-        updatedAt: new Date().toISOString(),
-      });
+  useEffect(() => syncEngine.subscribe((state) => {
+    setLastSync(state.lastSyncAt);
+    setUploadError(state.lastError);
+  }), []);
+
+  useEffect(() => {
+    if (userId === 'local') return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    let active = true;
+    requestEpubStorage(client, 'usage').then(({ usedBytes, limitBytes }) => {
+      if (active && typeof usedBytes === 'number' && typeof limitBytes === 'number') {
+        setCloudUsage({ usedBytes, limitBytes });
+        setCloudError(null);
+      }
+    }).catch(() => {
+      if (active) setCloudError('Could not load cloud usage.');
     });
+    return () => { active = false; };
+  }, [userId, lastSync, removed]);
+
+  const handleRemoveCloudBook = async (bookId: string) => {
+    const client = getSupabaseClient();
+    if (!client || !window.confirm('Permanently remove this uploaded EPUB from cloud storage?')) return;
+    try {
+      await syncEngine.runFullSync();
+      await requestEpubStorage(client, 'delete', bookId);
+      setRemoved((previous) => [...previous, bookId]);
+      syncEngine.scheduleDebouncedSync();
+      setCloudError(null);
+    } catch (error) {
+      setCloudError(error instanceof Error ? error.message : 'Could not remove the cloud EPUB.');
+    }
+  };
+
+  const handleOffloadBook = async (bookId: string, title: string) => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      const { exists } = await requestEpubStorage(client, 'exists', bookId);
+      if (!exists) throw new Error('A cloud copy is required before freeing device space.');
+      await db.transaction('rw', [db.books, db.book_resources, db.book_search_chunks], async () => {
+        const book = await db.books.get(bookId);
+        if (!book || book.deletedAt || book.userId !== userId || book.cloudSyncStatus !== 'synced') {
+          throw new Error('This book is no longer ready to offload.');
+        }
+        await db.book_resources.where('bookId').equals(bookId).delete();
+        await db.book_search_chunks.where('bookId').equals(bookId).delete();
+        await db.books.where('id').equals(bookId).modify((book) => { book.isDownloaded = false; });
+      });
+      setCloudError(null);
+    } catch (error) {
+      setCloudError(error instanceof Error ? error.message : 'Could not free device space.');
+      return;
+    }
 
     setMessage(`Offloaded local resources for "${title}". Metadata and annotations are preserved.`);
     refreshStorage();
@@ -57,6 +113,22 @@ export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = '
         </h3>
       </div>
 
+      {userId !== 'local' && (
+        <div className="space-y-2">
+          <h4 className="font-semibold">Cloud storage</h4>
+          <p>{cloudUsage
+            ? `${(cloudUsage.usedBytes / 1048576).toFixed(1)} MiB of ${(cloudUsage.limitBytes / 1048576).toFixed(0)} MiB used`
+            : 'Usage unavailable'}</p>
+          {uploadError && <p role="status">{uploadError}</p>}
+          {allBooks.filter((book) => book.deletedAt && book.epubStoragePath && !removed.includes(book.id)).map((book) => (
+            <button key={book.id} type="button" className="block underline" onClick={() => handleRemoveCloudBook(book.id)}>
+              Free cloud space by removing {book.metadataOverrides.title || book.title}
+            </button>
+          ))}
+        </div>
+      )}
+      {cloudError && <p role="alert">{cloudError}</p>}
+      <h4 className="font-semibold">On-device storage</h4>
       {/* Storage Gauge */}
       <div className="space-y-2 p-4 bg-stone-100 dark:bg-stone-900/60 rounded-2xl border border-stone-200 dark:border-stone-800">
         <div className="flex items-center justify-between text-xs">
@@ -99,7 +171,7 @@ export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = '
                   </p>
                 </div>
 
-                {b.isDownloaded && (
+                {b.isDownloaded && b.cloudSyncStatus === 'synced' && b.epubStoragePath && (
                   <button
                     onClick={() => handleOffloadBook(b.id, b.metadataOverrides.title || b.title)}
                     title="Offload EPUB chapter resources to free space"

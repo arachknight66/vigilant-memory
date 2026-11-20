@@ -21,6 +21,7 @@ export interface ImportOptions {
   userId?: string;
   duplicatePolicy?: ImportDuplicatePolicy;
   replaceTargetBookId?: string;
+  cacheBookId?: string;
   onProgress?: (stage: 'hashing' | 'unpacking' | 'sanitizing' | 'indexing' | 'persisting', percent: number) => void;
 }
 
@@ -53,19 +54,34 @@ export async function importEpubBuffer(
 ): Promise<ImportResult> {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   const userId = options.userId || 'local';
+  const { cacheBookId } = options;
   const duplicatePolicy = options.duplicatePolicy || 'detect';
 
   // 1. Compute SHA-256 and deterministic UUID v5 bookId
   options.onProgress?.('hashing', 10);
   const { fileHash, bookId: computedBookId } = await computeFileHashAndBookId(bytes);
   const bookId =
-    options.replaceTargetBookId ||
+    cacheBookId || options.replaceTargetBookId ||
     (duplicatePolicy === 'import_separate' ? crypto.randomUUID() : computedBookId);
 
+  const verifyCloudBook = async () => {
+    const book = await db.books.get(bookId);
+    if (!book || book.userId !== userId || book.deletedAt || book.fileHash !== fileHash) {
+      throw new Error('The downloaded EPUB does not match this library entry.');
+    }
+  };
+  if (cacheBookId) await verifyCloudBook();
+
   // 2. Exact duplicate detection (ADR-006, scoped per user)
-  if (duplicatePolicy === 'detect') {
+  if (!cacheBookId && duplicatePolicy === 'detect') {
     const existingExact = await db.books.get(bookId);
     if (existingExact && existingExact.userId === userId && !existingExact.deletedAt) {
+      if (userId !== 'local' && !existingExact.epubStoragePath) {
+        await db.pending_uploads.put({
+          bookId, userId, blob: new Blob([bytes as BlobPart], { type: 'application/epub+zip' }),
+          createdAt: new Date().toISOString(), retryCount: 0,
+        });
+      }
       return {
         isDuplicate: true,
         matchType: 'exact_hash',
@@ -99,7 +115,7 @@ export async function importEpubBuffer(
   }
 
   // 6. Fuzzy metadata duplicate detection (ADR-006)
-  if (duplicatePolicy === 'detect') {
+  if (!cacheBookId && duplicatePolicy === 'detect') {
     const allBooks = await db.books.where('userId').equals(userId).toArray();
     const existingFuzzy = allBooks.find((b) => {
       if (b.deletedAt) return false;
@@ -251,6 +267,16 @@ export async function importEpubBuffer(
     'rw',
     [db.books, db.book_resources, db.book_search_chunks, db.pending_uploads, db.sync_outbox],
     async () => {
+      if (cacheBookId) {
+        await verifyCloudBook();
+        await db.book_resources.where('bookId').equals(bookId).delete();
+        await db.book_search_chunks.where('bookId').equals(bookId).delete();
+        await db.book_resources.bulkPut(resourcesToPersist);
+        await db.book_search_chunks.bulkPut(searchChunksToPersist);
+        await db.books.where('id').equals(bookId).modify((book) => { book.isDownloaded = true; });
+        return;
+      }
+
       // If replacing existing book edition, clean up previous book_resources
       if (options.replaceTargetBookId) {
         await db.book_resources.where('bookId').equals(options.replaceTargetBookId).delete();
@@ -261,7 +287,6 @@ export async function importEpubBuffer(
       await db.book_resources.bulkPut(resourcesToPersist);
       await db.book_search_chunks.bulkPut(searchChunksToPersist);
 
-      // Enqueue raw binary in pending_uploads for cloud sync if authenticated (ADR-007)
       if (userId !== 'local') {
         await db.pending_uploads.put({
           bookId,

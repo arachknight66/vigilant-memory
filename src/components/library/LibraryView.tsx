@@ -666,7 +666,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                 setShowImport(false);
                 syncEngine.scheduleDebouncedSync(300);
               }}
-              onDuplicateDetected={(data) => setDuplicateData(data)}
+              onDuplicateDetected={(data) => {
+                setDuplicateData(data);
+                if (data.matchType === "exact_hash") syncEngine.scheduleDebouncedSync(300);
+              }}
             />
           </div>
         </div>

@@ -11,8 +11,8 @@
 import { db } from '../db/database';
 import { getSupabaseClient } from './supabase-client';
 import { getDefaultHlc, compareHlc } from './hlc';
-import { importEpubBuffer } from '../engine/importer';
-import { zipSync } from 'fflate';
+import type { ImportWorkerRequest, ImportWorkerResponse } from '../workers/epub-import.worker';
+import { requestEpubStorage } from './epub-storage';
 import {
   SYNC_ENTITY_ORDER,
   type SyncEntityType,
@@ -164,7 +164,7 @@ export class SyncEngine {
     try {
       // 1. Upload Pending EPUB Binaries & Cover Thumbnails
       this.updateState({ statusMessage: 'Uploading book files to Cloud Storage...' });
-      await this.uploadPendingBinaries(userId);
+      const uploadError = await this.uploadPendingBinaries(userId);
 
       // 2. Push Outbox Batch
       this.updateState({ statusMessage: 'Pushing outbox changes...' });
@@ -178,11 +178,11 @@ export class SyncEngine {
       this.updateState({
         isSyncing: false,
         lastSyncAt: now,
-        lastError: null,
-        statusMessage: 'Cloud sync complete',
+        lastError: uploadError,
+        statusMessage: uploadError || 'Cloud sync complete',
       });
 
-      return { success: true };
+      return uploadError ? { success: false, error: uploadError } : { success: true };
     } catch (err: any) {
       const errorMessage = err?.message || 'Sync failed';
       console.error('[SyncEngine] Error during full sync:', err);
@@ -205,79 +205,31 @@ export class SyncEngine {
   /**
    * Phase 1: Uploads raw .epub binaries to storage bucket `epubs` and covers to `covers`.
    */
-  public async uploadPendingBinaries(userId: string): Promise<void> {
+  public async uploadPendingBinaries(userId: string): Promise<string | null> {
     const supabase = getSupabaseClient();
-    if (!supabase) return;
+    if (!supabase) return 'Cloud storage is unavailable.';
 
-    // Ensure any books marked pending_upload are staged
-    const uncommittedBooks = await db.books
-      .where('userId')
-      .equals(userId)
-      .filter((b) => b.cloudSyncStatus === 'pending_upload' && !b.deletedAt)
-      .toArray();
-
-    for (const b of uncommittedBooks) {
-      const existingPending = await db.pending_uploads.get(b.id);
-      if (!existingPending) {
-        await db.pending_uploads.put({
-          bookId: b.id,
-          userId,
-          blob: new Blob([], { type: 'application/epub+zip' }),
-          createdAt: b.updatedAt,
-          retryCount: 0,
-        });
-      }
-    }
-
+    let uploadError: string | null = null;
     const pendingList = await db.pending_uploads.where('userId').equals(userId).toArray();
-    if (pendingList.length === 0) return;
-
     for (const pending of pendingList) {
       try {
         const book = await db.books.get(pending.bookId);
-        if (!book) {
-          await db.pending_uploads.delete(pending.bookId);
-          continue;
+        if (!book || book.userId !== userId || book.deletedAt) continue;
+        if (!pending.blob.size || pending.blob.size !== book.fileSize) {
+          throw new Error('The original EPUB is needed to finish cloud sync.');
         }
-
-        const epubPath = `${userId}/${pending.bookId}.epub`;
-
-        let blobToUpload = pending.blob;
-        const hasSize = typeof (blobToUpload as any)?.size === 'number';
-        const isBlobEmpty = hasSize && (blobToUpload as any).size === 0;
-
-        if (!blobToUpload || isBlobEmpty) {
-          const resources = await db.book_resources.where('bookId').equals(pending.bookId).toArray();
-          if (resources.length > 0) {
-            const epubEntries: Record<string, [Uint8Array, { level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }]> = {
-              mimetype: [new TextEncoder().encode('application/epub+zip'), { level: 0 }],
-            };
-            for (const res of resources) {
-              if (res.path === 'mimetype') continue;
-              epubEntries[res.path] = [res.data, { level: 6 }];
-            }
-            const epubBytes = zipSync(epubEntries);
-            blobToUpload = new Blob([epubBytes as BlobPart], { type: 'application/epub+zip' });
-          }
+        const grant = await requestEpubStorage(supabase, 'reserve', book.id, pending.blob.size);
+        let completed = grant;
+        if (!grant.complete) {
+          if (!grant.path || !grant.token) throw new Error('Cloud upload grant was incomplete.');
+          const { error } = await supabase.storage.from('epubs').uploadToSignedUrl(grant.path, grant.token, pending.blob, {
+            contentType: 'application/epub+zip',
+          });
+          completed = await requestEpubStorage(supabase, 'complete', book.id, pending.blob.size)
+            .catch((completionError) => { throw error ? new Error('Upload interrupted. Retry cloud sync.') : completionError; });
         }
-
-        // Upload raw EPUB binary if present and non-empty
-        if (blobToUpload && (!hasSize || (blobToUpload as any).size > 0 || Object.keys(blobToUpload).length >= 0)) {
-          const { error: epubError } = await supabase.storage
-            .from('epubs')
-            .upload(epubPath, blobToUpload, {
-              contentType: 'application/epub+zip',
-              upsert: true,
-            });
-
-          if (epubError) {
-            console.warn('[SyncEngine] EPUB upload error:', epubError);
-            await db.pending_uploads.update(pending.bookId, {
-              retryCount: pending.retryCount + 1,
-            });
-            continue;
-          }
-        }
+        if (!completed.complete || !completed.path) throw new Error('Cloud upload is incomplete.');
+        const epubPath = completed.path;
 
         // Upload Cover thumbnail if present
         let coverPath: string | null = null;
@@ -297,29 +249,26 @@ export class SyncEngine {
         const now = new Date().toISOString();
         const hlc = getDefaultHlc().now();
 
-        // Update local book record with storage paths and synced status
-        await (db.books as any).update(pending.bookId, {
-          epubStoragePath: epubPath,
-          ...(coverPath ? { coverStoragePath: coverPath } : {}),
-          cloudSyncStatus: 'synced',
-          updatedAt: now,
-          hlc,
+        await db.transaction('rw', [db.books, db.sync_outbox, db.pending_uploads], async () => {
+          const current = await db.books.get(book.id);
+          if (!current || current.deletedAt || current.userId !== userId || current.fileHash !== book.fileHash) return;
+          await db.books.put({
+            ...current,
+            epubStoragePath: epubPath,
+            ...(coverPath ? { coverStoragePath: coverPath } : {}),
+            cloudSyncStatus: 'synced',
+            updatedAt: now,
+            hlc,
+          });
+          await db.sync_outbox.put({ entityType: 'books', entityId: book.id, hlc, createdAt: now });
+          await db.pending_uploads.delete(book.id);
         });
-
-        // Enqueue to outbox so metadata row in PostgreSQL reflects storage paths
-        await db.sync_outbox.put({
-          entityType: 'books',
-          entityId: pending.bookId,
-          hlc,
-          createdAt: now,
-        });
-
-        // Delete from pending_uploads to free local IndexedDB memory (ADR-007)
-        await db.pending_uploads.delete(pending.bookId);
-      } catch (uploadErr) {
-        console.error('[SyncEngine] Failed to upload pending book binary:', uploadErr);
+      } catch (error) {
+        uploadError ??= error instanceof Error ? error.message : 'Cloud upload failed.';
+        await db.pending_uploads.update(pending.bookId, { retryCount: pending.retryCount + 1 });
       }
     }
+    return uploadError;
   }
 
   /**
@@ -361,7 +310,7 @@ export class SyncEngine {
             const itemSeqs: number[] = [];
             for (const item of items) {
               const book = await db.books.get(item.entityId);
-              if (book && book.userId === userId) {
+              if (book && book.userId === userId && (book.deletedAt || book.epubStoragePath)) {
                 rows.push({
                   user_id: book.userId,
                   id: book.id,
@@ -979,22 +928,36 @@ export class SyncEngine {
     }
 
     onProgress?.(50);
-    const buffer = await blob.arrayBuffer();
-
-    // Re-unpack and index the book into local book_resources & book_search_chunks
-    await importEpubBuffer(buffer, {
-      userId: book.userId,
-      duplicatePolicy: 'replace_existing',
-      replaceTargetBookId: book.id,
-      onProgress: (_stage, pct) => {
-        onProgress?.(50 + Math.round(pct * 0.45));
-      },
-    });
-
-    await (db.books as any).update(bookId, { isDownloaded: true, cloudSyncStatus: 'synced' });
-    onProgress?.(100);
-
-    return { success: true };
+    try {
+      const buffer = await blob.arrayBuffer();
+      const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const request: ImportWorkerRequest = {
+            type: 'IMPORT_EPUB_BUFFER',
+            requestId: crypto.randomUUID(),
+            userId: book.userId,
+            fileName: storagePath,
+            cacheBookId: bookId,
+            buffer,
+          };
+          worker.onmessage = ({ data }: MessageEvent<ImportWorkerResponse>) => {
+            if (data.requestId !== request.requestId) return;
+            if (data.type === 'IMPORT_PROGRESS') onProgress?.(50 + Math.round(data.percent / 2));
+            else if (data.type === 'IMPORT_SUCCESS') resolve();
+            else if (data.type === 'IMPORT_ERROR') reject(new Error(data.message));
+          };
+          worker.onerror = () => reject(new Error('The EPUB processing worker failed.'));
+          worker.onmessageerror = () => reject(new Error('Could not read the EPUB worker response.'));
+          worker.postMessage(request, [buffer]);
+        });
+      } finally {
+        worker.terminate();
+      }
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Book processing failed' };
+    }
   }
 }
 

@@ -31,10 +31,11 @@ import { KeyboardShortcutsModal } from '../common/KeyboardShortcutsModal';
 
 interface ReaderShellProps {
   bookId: string;
+  initialAnchor?: TextAnchor;
   onExit: () => void;
 }
 
-export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, onExit }) => {
+export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor, onExit }) => {
   const book = useLiveQuery(() => db.books.get(bookId), [bookId]);
   const annotations = useLiveQuery(
     () => db.annotations.where('bookId').equals(bookId).toArray(),
@@ -113,9 +114,10 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, onExit }) => {
     if (!book) return;
 
     // Set initial spine index if book has canonical position
-    if (book.canonicalPosition?.anchor) {
-      setCurrentSpineIndex(book.canonicalPosition.anchor.spineIndex);
-      setTargetAnchor(book.canonicalPosition.anchor);
+    const resumeAnchor = initialAnchor || book.canonicalPosition?.anchor;
+    if (resumeAnchor) {
+      setCurrentSpineIndex(resumeAnchor.spineIndex);
+      setTargetAnchor(resumeAnchor);
     }
 
     // Start reading heartbeat

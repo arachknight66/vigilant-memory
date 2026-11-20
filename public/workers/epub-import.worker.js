@@ -25740,13 +25740,30 @@ function getDefaultHlc() {
 async function importEpubBuffer(buffer, options = {}) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   const userId = options.userId || "local";
+  const { cacheBookId } = options;
   const duplicatePolicy = options.duplicatePolicy || "detect";
   options.onProgress?.("hashing", 10);
   const { fileHash, bookId: computedBookId } = await computeFileHashAndBookId(bytes);
-  const bookId = options.replaceTargetBookId || (duplicatePolicy === "import_separate" ? crypto.randomUUID() : computedBookId);
-  if (duplicatePolicy === "detect") {
+  const bookId = cacheBookId || options.replaceTargetBookId || (duplicatePolicy === "import_separate" ? crypto.randomUUID() : computedBookId);
+  const verifyCloudBook = async () => {
+    const book = await db.books.get(bookId);
+    if (!book || book.userId !== userId || book.deletedAt || book.fileHash !== fileHash) {
+      throw new Error("The downloaded EPUB does not match this library entry.");
+    }
+  };
+  if (cacheBookId) await verifyCloudBook();
+  if (!cacheBookId && duplicatePolicy === "detect") {
     const existingExact = await db.books.get(bookId);
     if (existingExact && existingExact.userId === userId && !existingExact.deletedAt) {
+      if (userId !== "local" && !existingExact.epubStoragePath) {
+        await db.pending_uploads.put({
+          bookId,
+          userId,
+          blob: new Blob([bytes], { type: "application/epub+zip" }),
+          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+          retryCount: 0
+        });
+      }
       return {
         isDuplicate: true,
         matchType: "exact_hash",
@@ -25770,7 +25787,7 @@ async function importEpubBuffer(buffer, options = {}) {
       }
     }
   }
-  if (duplicatePolicy === "detect") {
+  if (!cacheBookId && duplicatePolicy === "detect") {
     const allBooks = await db.books.where("userId").equals(userId).toArray();
     const existingFuzzy = allBooks.find((b) => {
       if (b.deletedAt) return false;
@@ -25897,6 +25914,17 @@ async function importEpubBuffer(buffer, options = {}) {
     "rw",
     [db.books, db.book_resources, db.book_search_chunks, db.pending_uploads, db.sync_outbox],
     async () => {
+      if (cacheBookId) {
+        await verifyCloudBook();
+        await db.book_resources.where("bookId").equals(bookId).delete();
+        await db.book_search_chunks.where("bookId").equals(bookId).delete();
+        await db.book_resources.bulkPut(resourcesToPersist);
+        await db.book_search_chunks.bulkPut(searchChunksToPersist);
+        await db.books.where("id").equals(bookId).modify((book) => {
+          book.isDownloaded = true;
+        });
+        return;
+      }
       if (options.replaceTargetBookId) {
         await db.book_resources.where("bookId").equals(options.replaceTargetBookId).delete();
         await db.book_search_chunks.where("bookId").equals(options.replaceTargetBookId).delete();
@@ -25968,6 +25996,7 @@ self.addEventListener("message", async (event) => {
       userId,
       duplicatePolicy,
       replaceTargetBookId,
+      cacheBookId: req.cacheBookId,
       onProgress: (stage, percent) => {
         self.postMessage({
           type: "IMPORT_PROGRESS",

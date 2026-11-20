@@ -12,3 +12,4 @@ tests/fixtures/epubs/*.epub
 *.log
 .vercel
 .env*
+supabase/.temp/

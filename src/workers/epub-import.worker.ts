@@ -12,6 +12,7 @@ export type ImportWorkerRequest = {
   buffer: ArrayBuffer;
   duplicatePolicy?: ImportDuplicatePolicy;
   replaceTargetBookId?: string;
+  cacheBookId?: string;
 };
 
 export type ImportWorkerResponse =
@@ -56,6 +57,7 @@ self.addEventListener('message', async (event: MessageEvent<ImportWorkerRequest>
       userId,
       duplicatePolicy,
       replaceTargetBookId,
+      cacheBookId: req.cacheBookId,
       onProgress: (stage, percent) => {
         self.postMessage({
           type: 'IMPORT_PROGRESS',

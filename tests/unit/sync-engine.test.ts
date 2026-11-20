@@ -17,7 +17,14 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
 
   it('uploads pending EPUB binaries and cover thumbnails to Supabase Storage', async () => {
     const uploadSpy = vi.fn().mockResolvedValue({ error: null });
+    const uploadToSignedUrl = vi.fn().mockResolvedValue({ error: null });
     const mockSupabase = {
+      functions: {
+        invoke: vi.fn()
+          .mockResolvedValueOnce({ data: { error: 'Cloud storage is full.' }, error: null })
+          .mockResolvedValueOnce({ data: { path: 'staging.epub', token: 'grant' }, error: null })
+          .mockResolvedValueOnce({ data: { path: `${userId}/${bookId}.epub`, complete: true }, error: null }),
+      },
       auth: {
         getSession: vi.fn().mockResolvedValue({
           data: { session: { user: { id: userId } } },
@@ -26,6 +33,7 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
       storage: {
         from: vi.fn().mockReturnValue({
           upload: uploadSpy,
+          uploadToSignedUrl,
         }),
       },
       from: vi.fn().mockReturnValue({
@@ -49,7 +57,7 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
       id: bookId,
       userId,
       fileHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-      fileSize: 12345,
+      fileSize: 'fake-epub-bytes'.length,
       opfIdentifier: 'test-book',
       title: 'Cloud Stored Edition',
       author: 'Author',
@@ -83,21 +91,26 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
     await db.pending_uploads.put({
       bookId,
       userId,
-      blob: new Blob(['fake-epub-bytes'], { type: 'application/epub+zip' }),
+      // The upload call is mocked. Keep the size through jsdom's IndexedDB clone.
+      blob: { size: localBook.fileSize, type: 'application/epub+zip' } as Blob,
       createdAt: now,
       retryCount: 0,
     });
 
-    // Run binary upload
-    await syncEngine.uploadPendingBinaries(userId);
+    expect(await syncEngine.uploadPendingBinaries(userId)).toBe('Cloud storage is full.');
+    expect(uploadToSignedUrl).not.toHaveBeenCalled();
+    expect(await db.pending_uploads.get(bookId)).toBeDefined();
+    expect(await db.books.get(bookId)).toMatchObject({ isDownloaded: true, cloudSyncStatus: 'pending_upload' });
+
+    // Retry after space is available.
+    expect(await syncEngine.uploadPendingBinaries(userId)).toBeNull();
 
     // Verify storage calls
     expect(mockSupabase.storage.from).toHaveBeenCalledWith('epubs');
     expect(mockSupabase.storage.from).toHaveBeenCalledWith('covers');
-    expect(uploadSpy).toHaveBeenCalledWith(
-      `${userId}/${bookId}.epub`,
-      expect.anything(),
-      expect.objectContaining({ contentType: 'application/epub+zip', upsert: true }),
+    expect(uploadToSignedUrl).toHaveBeenCalledWith(
+      'staging.epub', 'grant', expect.anything(),
+      { contentType: 'application/epub+zip' },
     );
     expect(uploadSpy).toHaveBeenCalledWith(
       `${userId}/${bookId}.webp`,

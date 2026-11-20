@@ -45,6 +45,33 @@ describe('EPUB Import Pipeline & Golden Corpus Integration', () => {
     expect(chunks[0].blocks[1].text).toContain('Alice was beginning to get very tired');
   });
 
+  it('hydrates a cloud book without changing synced metadata or queuing an upload', async () => {
+    const buffer = buildGoldenEpub2Alice();
+    const result = await importEpubBuffer(buffer);
+    if ('isDuplicate' in result) throw new Error('Expected a new book');
+    const { bookId } = result;
+    const userId = 'cloud-account';
+    await db.books.where('id').equals(bookId).modify((book) => {
+      book.userId = userId;
+      book.isDownloaded = false;
+      book.title = 'Title from the cloud';
+      book.cloudSyncStatus = 'synced';
+    });
+    await db.pending_uploads.delete(bookId);
+    await db.book_resources.where('bookId').equals(bookId).delete();
+    await db.book_search_chunks.where('bookId').equals(bookId).delete();
+
+    await expect(importEpubBuffer(await buildGoldenEpub3Scholar(), { userId, cacheBookId: bookId }))
+      .rejects.toThrow();
+    await importEpubBuffer(buffer, { userId, cacheBookId: bookId });
+
+    expect(await db.books.get(bookId)).toMatchObject({ title: 'Title from the cloud', isDownloaded: true });
+    expect(await db.book_resources.where('bookId').equals(bookId).count()).toBeGreaterThan(0);
+    expect(await db.book_search_chunks.where('bookId').equals(bookId).count()).toBe(2);
+    expect(await db.pending_uploads.get(bookId)).toBeUndefined();
+    expect((await db.sync_outbox.toArray()).filter((entry) => entry.entityId === bookId)).toEqual([]);
+  });
+
   it('2. golden-epub3-scholar: imports EPUB 3 with Nav doc, footnotes, and font de-obfuscation', async () => {
     const buffer = await buildGoldenEpub3Scholar();
     const result = await importEpubBuffer(buffer);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PreferenceRepository } from './db/repositories/PreferenceRepository';
 import { db } from './db/database';
@@ -35,6 +35,9 @@ export const App: React.FC = () => {
   const [isSignUpMode, setIsSignUpMode] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<MainTab>('library');
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
+  const [openingBook, setOpeningBook] = useState<{ bookId: string; anchor?: TextAnchor; percent: number; error?: string } | null>(null);
+  const [passage, setPassage] = useState<TextAnchor>();
+  const openRequest = useRef(0);
   const [swUpdateAvailable, setSwUpdateAvailable] = useState(false);
   const [authUser, setAuthUser] = useState<any | null>(null);
   const [authInitialized, setAuthInitialized] = useState<boolean>(false);
@@ -81,6 +84,8 @@ export const App: React.FC = () => {
             });
         }
       } else {
+        openRequest.current++;
+        setOpeningBook(null);
         // Exit reader & library when signed out
         setActiveBookId(null);
         const currentHash = window.location.hash.toLowerCase();
@@ -242,15 +247,40 @@ export const App: React.FC = () => {
     else window.location.hash = `#${activeTab}`;
   };
 
-  const handleOpenBook = (bookId: string) => {
-    setActiveBookId(bookId);
+  const openBook = async (bookId: string, anchor?: TextAnchor) => {
+    const request = ++openRequest.current;
+    setOpeningBook(null);
+    const userId = authUser?.id || 'local';
+    try {
+      const book = await db.books.get(bookId);
+      if (request !== openRequest.current) return;
+      if (!book || book.deletedAt || book.userId !== userId) throw new Error('Book unavailable.');
+      if (!book.isDownloaded) {
+        if (!navigator.onLine) throw new Error('Connect to the internet to download this book.');
+        setOpeningBook({ bookId, anchor, percent: 0 });
+        const result = await syncEngine.downloadCloudBook(bookId, (percent) => {
+          if (request === openRequest.current) setOpeningBook({ bookId, anchor, percent });
+        });
+        if (!result.success) throw new Error(result.error || 'Download failed.');
+      }
+      if (request === openRequest.current) {
+        setOpeningBook(null);
+        setPassage(anchor);
+        setActiveBookId(bookId);
+      }
+    } catch (error) {
+      if (request === openRequest.current) {
+        setOpeningBook({ bookId, anchor, percent: 0, error: error instanceof Error ? error.message : 'Could not open the book.' });
+      }
+    }
   };
 
-  const handleJumpToPassage = (bookId: string, _anchor: TextAnchor) => {
-    setActiveBookId(bookId);
-  };
+  const handleOpenBook = (bookId: string) => void openBook(bookId);
+  const handleJumpToPassage = (bookId: string, anchor: TextAnchor) => void openBook(bookId, anchor);
 
   const handleSignOut = async () => {
+    openRequest.current++;
+    setOpeningBook(null);
     const supabase = getSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut();
@@ -340,6 +370,7 @@ export const App: React.FC = () => {
     return (
       <ReaderShell
         bookId={activeBookId}
+        initialAnchor={passage}
         onExit={() => setActiveBookId(null)}
       />
     );
@@ -507,6 +538,21 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 h-full overflow-y-auto pb-20 md:pb-0 overscroll-y-contain">
+        {openingBook && (
+          <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 bg-amber-50 p-3 text-stone-900">
+            {openingBook.error ? (
+              <>
+                <span role="alert">{openingBook.error}</span>
+                <button type="button" onClick={() => openBook(openingBook.bookId, openingBook.anchor)}>Retry</button>
+                <button type="button" onClick={() => setOpeningBook(null)}>Dismiss</button>
+              </>
+            ) : (
+              <span role="status">
+                {openingBook.percent < 50 ? 'Downloading EPUB…' : `Preparing EPUB… ${openingBook.percent}%`}
+              </span>
+            )}
+          </div>
+        )}
         {activeTab === 'library' && (
           <LibraryView onOpenBook={handleOpenBook} userId={authUser?.id || 'local'} />
         )}

@@ -80,6 +80,7 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
   }, { bytes, userId });
   await page.goto('/#profile');
   await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Product Tour' })).toHaveCount(0);
   await expect(page.getByText('reader@example.test', { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: 'Add your name' }).click();
   await page.getByLabel('Your name').fill('Maya');

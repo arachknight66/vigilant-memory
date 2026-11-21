@@ -20,7 +20,6 @@ import {
   BookOpen,
   Settings,
   RefreshCw,
-  Compass,
   User,
   Keyboard,
   LogOut,
@@ -386,7 +385,7 @@ export const App: React.FC = () => {
       <aside className="hidden md:flex flex-col justify-between w-56 ibooks-sidebar dogear-rail p-4 shrink-0 text-[#FAF5EB]">
         <div className="space-y-6">
           {/* Brand Header */}
-          <a href="#home" className="dogear-rail-brand flex items-center gap-3">
+          <a href="#library" className="dogear-rail-brand flex items-center gap-3">
 
             <div className="w-8 h-8 rounded-lg bg-linear-to-b from-amber-600 to-amber-900 border border-amber-950 flex items-center justify-center text-amber-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
               <BookOpen className="w-4 h-4" />
@@ -478,14 +477,6 @@ export const App: React.FC = () => {
                 <span>Sign In to Account</span>
               </button>
             )}
-
-            <button
-              onClick={() => navigateTo('landing')}
-              className="w-full px-3 py-2 rounded-lg text-amber-200/80 hover:bg-black/20 hover:text-amber-100 font-medium flex items-center gap-2.5 transition press-feedback"
-            >
-              <Compass className="w-4 h-4 text-amber-400" />
-              <span>Product Tour</span>
-            </button>
           </div>
         </div>
 

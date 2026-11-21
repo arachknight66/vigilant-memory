@@ -7,20 +7,37 @@ import { SyncAccountPanel } from './SyncAccountPanel';
 import { StorageQuotaPanel } from './StorageQuotaPanel';
 import { BackupRestorePanel } from './BackupRestorePanel';
 import { syncEngine } from '../../sync/sync-engine';
+import { db } from '../../db/database';
+import { saveBookshelfBackground } from './bookshelf-background';
 import { AppearanceControls } from './AppearanceControls';
 import { readAppearance, type Appearance } from './appearance';
 
 interface SettingsViewProps {
+  backgroundUrl?: string;
   onSignOut?: () => void;
   userId?: string;
   appearance?: Appearance;
   onAppearanceChange?: (appearance: Appearance) => void;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, userId = 'local', appearance, onAppearanceChange }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroundUrl, userId = 'local', appearance, onAppearanceChange }) => {
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
   const [soundsEnabled, setSoundsEnabled] = React.useState(readingSoundsEnabled);
   const [themeError, setThemeError] = React.useState(false);
+  const [backgroundError, setBackgroundError] = React.useState('');
+  const [savingBackground, setSavingBackground] = React.useState(false);
+  async function changeBackground(file?: File) {
+    setBackgroundError('');
+    setSavingBackground(true);
+    try {
+      if (file) await saveBookshelfBackground(userId, file);
+      else await db.bookshelf_backgrounds.delete(userId);
+    } catch (error) {
+      setBackgroundError(error instanceof Error && error.name === 'Error' ? error.message : 'Couldn’t save your background on this device.');
+    } finally {
+      setSavingBackground(false);
+    }
+  }
   const currentTheme = preferences?.theme || 'sepia';
 
   const handleThemeChange = (theme: ThemeName) => {
@@ -43,8 +60,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, userId = 
       </div>
 
       <AppearanceControls appearance={appearance ?? readAppearance(userId)}
-        paper={currentTheme} onChange={onAppearanceChange ?? (() => {})} onPaper={handleThemeChange} />
+        paper={currentTheme} backgroundUrl={backgroundUrl} onChange={onAppearanceChange ?? (() => {})} onPaper={handleThemeChange} />
       {themeError && <p role="alert">Couldn’t save your reading paper. Please try again.</p>}
+
+      <section className="dogear-appearance dogear-background-controls" aria-labelledby="bookshelf-background-title">
+        <h2 id="bookshelf-background-title">Bookshelf background</h2>
+        <p>Use a photo behind your shelves. It’s saved on this device.</p>
+        <label className="dogear-primary-action dogear-photo-picker">
+          {savingBackground ? 'Saving…' : 'Upload custom background'}
+          <input type="file" aria-label="Upload custom background" accept="image/jpeg,image/png,image/webp"
+            disabled={savingBackground} onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void changeBackground(file);
+            }} />
+        </label>
+        {backgroundUrl && <button className="dogear-text-action" type="button" disabled={savingBackground}
+          onClick={() => void changeBackground()}>Remove background</button>}
+        {backgroundError && <p role="alert">{backgroundError}</p>}
+      </section>
+
 
       {READING_SOUNDS_AVAILABLE && (
         <section className="dogear-sound-setting" aria-labelledby="dogear-sound-label">

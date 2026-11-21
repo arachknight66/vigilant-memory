@@ -37,12 +37,13 @@ interface LibraryViewProps {
   onOpenBook: (bookId: string) => void;
   userId?: string;
   setupReady?: boolean;
+  backgroundUrl?: string;
   onChooseLook?: (preset: Appearance['preset'], keepExistingPaper: boolean) => Promise<void>;
 }
 
 type SortOption = 'lastRead' | 'title' | 'author' | 'progress';
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local', setupReady, onChooseLook }) => {
+export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local', setupReady, backgroundUrl, onChooseLook }) => {
   const accountBooks = useLiveQuery(() => BookRepository.getAll(userId), [userId]);
   const books = accountBooks ?? [];
   const setupKey = `dogear-setup:${userId}`;
@@ -455,6 +456,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     <div
       ref={containerRef}
       aria-label="Library Bookshelf"
+      style={backgroundUrl ? { backgroundImage: `linear-gradient(#20160ed9, #20160e7a 55%, #20160ec2), url("${backgroundUrl}")` } : undefined}
       className="relative min-h-screen w-full dogear-library ibooks-bookshelf-container flex flex-col justify-start select-none pb-24"
     >
       {/* Vertical Wood Stile Pillars (Cabinet Uprights) */}
@@ -690,6 +692,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         <div>
           <h1>{statusFilter === 'all' ? 'My books' : collectionLabels[statusFilter]}</h1>
           <p>{sortedBooks.length} {sortedBooks.length === 1 ? 'book' : 'books'}</p>
+          <a className="dogear-style-link" href="#settings">Customize bookshelf</a>
         </div>
         {resumeBook && statusFilter === 'all' && !searchQuery && (
           <button type="button" className="dogear-resume" onClick={() => onOpenBook(resumeBook.id)}>

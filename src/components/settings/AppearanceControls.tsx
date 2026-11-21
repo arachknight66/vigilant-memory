@@ -19,9 +19,10 @@ export function LookChoices({ selected, onChange }: {
   );
 }
 
-export function AppearanceControls({ appearance, paper, onChange, onPaper }: {
+export function AppearanceControls({ appearance, paper, backgroundUrl, onChange, onPaper }: {
   appearance: Appearance;
   paper: ThemeName;
+  backgroundUrl?: string;
   onChange: (appearance: Appearance) => void;
   onPaper: (theme: ThemeName) => void;
 }) {
@@ -35,9 +36,10 @@ export function AppearanceControls({ appearance, paper, onChange, onPaper }: {
       <h2 id="dogear-appearance-title">Appearance</h2>
       <LookChoices selected={appearance.preset} onChange={apply} />
       <div className="dogear-look-preview dogear-custom-preview" data-shelf={appearance.shelf}
-        data-accent={appearance.accent} data-paper={paper} aria-hidden="true"><i>Aa</i></div>
+        data-accent={appearance.accent} data-paper={paper} aria-hidden="true"
+        style={backgroundUrl ? { backgroundImage: `linear-gradient(#261a1970, #261a1970), url("${backgroundUrl}")` } : undefined}><i>Aa</i></div>
       <div className="dogear-look-fields">
-        <label>Shelf material<select value={appearance.shelf}
+        <label>Shelf slab material<select aria-label="Shelf material" value={appearance.shelf}
           onChange={(event) => onChange({ ...appearance, shelf: event.target.value as Appearance['shelf'] })}>
           {Object.entries(shelves).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>

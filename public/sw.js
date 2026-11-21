@@ -8614,6 +8614,7 @@ var import_wrapper_default = Dexie;
 
 // src/db/database.ts
 var VigilantMemoryDB = class extends import_wrapper_default {
+  bookshelf_backgrounds;
   books;
   book_resources;
   book_search_chunks;
@@ -8663,6 +8664,7 @@ var VigilantMemoryDB = class extends import_wrapper_default {
       // 15. Monotonic Server Revision Cursors & Device Registry
       sync_cursors: "key"
     });
+    this.version(2).stores({ bookshelf_backgrounds: "userId" });
   }
 };
 var db = new VigilantMemoryDB();

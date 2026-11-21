@@ -96,6 +96,27 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   await expect(page.getByLabel('Shelf material')).toHaveValue('oak');
   await expect(page.getByLabel('Reading paper')).toHaveValue('light');
 
+  const upload = page.getByLabel('Upload custom background');
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 16;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ba82a8';
+    context.fillRect(0, 0, 16, 16);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await upload.setInputFiles({ name: 'shelf.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.getByRole('button', { name: 'Remove background' })).toBeVisible();
+  await page.goto('/#library');
+  const library = page.getByLabel('Library Bookshelf');
+  await expect(library).toHaveCSS('background-image', /blob:/);
+  await page.reload();
+  await expect(library).toHaveCSS('background-image', /blob:/);
+  await page.getByRole('link', { name: 'Customize bookshelf' }).click();
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.getByRole('button', { name: 'Remove background' })).toHaveCount(0);
+
   await page.goto('/#analytics');
   await expect(page).toHaveURL(/#reading-activity$/);
   const activity = page.getByRole('region', { name: 'Reading activity' });
@@ -137,6 +158,10 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   expect(epubDownloads).toBe(1);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('img', { name: "Alice's Adventures in Wonderland" })).toHaveCount(1);
+  await page.goto('/#profile');
+  const journal = page.getByRole('region', { name: 'My reading journal' });
+  await expect(journal.getByRole('button', { name: /Alice/ })).toBeVisible();
+  await page.goto('/#library');
 
   await page.evaluate((otherSession) => {
     localStorage.setItem('sb-vm-setup-auth-token', JSON.stringify(otherSession));

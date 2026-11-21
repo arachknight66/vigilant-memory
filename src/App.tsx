@@ -5,6 +5,7 @@ import { PreferenceRepository } from './db/repositories/PreferenceRepository';
 import { db } from './db/database';
 import { LibraryView } from './components/library/LibraryView';
 import { looks, readAppearance, type Appearance } from './components/settings/appearance';
+import { useImageUrl } from './components/settings/bookshelf-background';
 import { SettingsView } from './components/settings/SettingsView';
 import { ProfileView } from './components/profile/ProfileView';
 import { ReaderShell } from './components/reader/ReaderShell';
@@ -41,6 +42,8 @@ export const App: React.FC = () => {
   const [authInitialized, setAuthInitialized] = useState<boolean>(false);
 
   const accountId: string = authUser?.id || 'local';
+  const background = useLiveQuery(() => db.bookshelf_backgrounds.get(accountId), [accountId]);
+  const backgroundUrl = useImageUrl(background?.userId === accountId ? background.image : undefined);
   const [savedAppearance, setSavedAppearance] = useState<{ userId: string; value: Appearance }>();
   const appearance = savedAppearance?.userId === accountId ? savedAppearance.value : readAppearance(accountId);
   const updateAppearance = (value: Appearance) => {
@@ -518,7 +521,7 @@ export const App: React.FC = () => {
           </div>
         )}
         {activeTab === 'library' && (
-          <LibraryView key={accountId} onOpenBook={handleOpenBook} userId={accountId}
+          <LibraryView key={accountId} onOpenBook={handleOpenBook} userId={accountId} backgroundUrl={backgroundUrl}
             setupReady={syncedAccount === accountId}
             onChooseLook={async (preset, keepExistingPaper) => {
               const { shelf, accent, paper } = looks[preset];
@@ -531,7 +534,7 @@ export const App: React.FC = () => {
             }} />
         )}
         {activeTab === 'settings' && (
-          <SettingsView onSignOut={handleSignOut} userId={accountId} appearance={appearance} onAppearanceChange={updateAppearance} />
+          <SettingsView key={accountId} backgroundUrl={backgroundUrl} onSignOut={handleSignOut} userId={accountId} appearance={appearance} onAppearanceChange={updateAppearance} />
         )}
         {activeTab === 'profile' && (
           <ProfileView

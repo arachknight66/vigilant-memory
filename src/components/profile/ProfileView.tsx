@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, Pencil } from 'lucide-react';
 import { db } from '../../db/database';
 import { SessionRepository } from '../../db/repositories/SessionRepository';
 import { ReadingActivity } from './ReadingActivity';
 import { PreferenceRepository } from '../../db/repositories/PreferenceRepository';
+import { useImageUrl } from '../settings/bookshelf-background';
+import type { LocalBookRecord } from '../../types/domain';
 import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 
 interface ProfileViewProps {
@@ -12,6 +14,27 @@ interface ProfileViewProps {
   email?: string;
   onOpenBook: (bookId: string) => void;
   onSignIn: () => void;
+}
+
+function JournalBook({ book, onOpen, featured = false }: {
+  book: LocalBookRecord;
+  onOpen: () => void;
+  featured?: boolean;
+}) {
+  const title = book.metadataOverrides.title || book.title;
+  const author = book.metadataOverrides.author || book.author;
+  const cover = useImageUrl(book.coverThumbnail ?? undefined);
+  return (
+    <button className={featured ? 'dogear-journal-feature' : 'dogear-journal-book'} type="button" onClick={onOpen}>
+      {cover ? <img src={cover} alt="" /> : <span className="dogear-journal-cloth" aria-hidden="true">{title}</span>}
+      <span className="dogear-journal-book-copy">
+        {featured && <small>Continue reading</small>}
+        <strong>{title}</strong>
+        <span>{author}</span>
+      </span>
+      {featured && <ArrowRight size={20} aria-hidden="true" />}
+    </button>
+  );
 }
 
 export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileViewProps) {
@@ -31,21 +54,23 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
   const currentBook = books?.reduce<(typeof books)[number] | undefined>((latest, book) =>
     book.readingStatus === 'reading' && book.lastReadAt &&
       (!latest?.lastReadAt || book.lastReadAt > latest.lastReadAt) ? book : latest, undefined);
-  const title = currentBook?.metadataOverrides.title || currentBook?.title;
+  const recent = [...(books ?? [])].filter((book) => book.id !== currentBook?.id)
+    .sort((left, right) => (right.lastReadAt || right.createdAt).localeCompare(left.lastReadAt || left.createdAt))
+    .slice(0, 6);
 
   return (
     <div className="dogear-profile">
-      <h1>My profile</h1>
       <section className="dogear-bookplate" aria-label="Reader details">
         <div className="dogear-profile-monogram" aria-hidden="true">
           {name ? Array.from(name)[0].toLocaleUpperCase() : <BookOpen size={26} />}
         </div>
         <div className="dogear-profile-identity">
+          <h1>My profile</h1>
           {draft === null ? (
             <>
               <h2>{name || 'Reader'}</h2>
               <p>{email || 'Reading as a guest'}</p>
-              <button type="button" onClick={() => setDraft(name)}>{name ? 'Edit name' : 'Add your name'}</button>
+              <button type="button" className="dogear-journal-edit" onClick={() => setDraft(name)}><Pencil size={14} aria-hidden="true" /> {name ? 'Edit name' : 'Add your name'}</button>
             </>
           ) : (
             <form onSubmit={(event) => {
@@ -70,23 +95,30 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
         </div>
       </section>
 
-      <section aria-labelledby="dogear-reading-overview" className="dogear-reading-overview">
-        <h2 id="dogear-reading-overview">My reading</h2>
-        <dl>
+      <section className="dogear-journal" aria-labelledby="dogear-reading-overview">
+        <div className="dogear-journal-heading">
+          <h2 id="dogear-reading-overview">My reading journal</h2>
+          <a className="dogear-journal-library" href="#library">Open library <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+        <dl className="dogear-journal-totals">
           <div><dt>On my shelf</dt><dd>{books?.length ?? '—'}</dd></div>
           <div><dt>Books finished</dt><dd>{books?.filter((book) => book.readingStatus === 'completed').length ?? '—'}</dd></div>
           <div><dt>Minutes read today</dt><dd>{minutes ?? '—'}</dd></div>
         </dl>
-        {currentBook ? (
-          <button type="button" className="dogear-profile-book" onClick={() => onOpenBook(currentBook.id)}>
-            <span><small>Continue reading</small><strong>{title}</strong></span>
-            <ArrowRight size={20} aria-hidden="true" />
-          </button>
-        ) : books && (
-          <a className="dogear-profile-book" href="#library">
-            <span>{books.length ? 'Find your next read' : 'Add your first book'}</span>
-            <ArrowRight size={20} aria-hidden="true" />
-          </a>
+        {currentBook && <JournalBook book={currentBook} featured onOpen={() => onOpenBook(currentBook.id)} />}
+        {recent.length > 0 && (
+          <div className="dogear-journal-grid">
+            {recent.map((book) => <JournalBook key={book.id} book={book} onOpen={() => onOpenBook(book.id)} />)}
+          </div>
+        )}
+        {books && !books.length && (
+          <div className="dogear-journal-empty">
+            <BookOpen size={30} aria-hidden="true" />
+            <div>
+              <h3>Your journal starts with a book</h3>
+              <a href="#library">Add your first book <ArrowRight size={16} aria-hidden="true" /></a>
+            </div>
+          </div>
         )}
       </section>
       <ReadingActivity sessions={sessions ?? []} streak={streak} goal={goal} />

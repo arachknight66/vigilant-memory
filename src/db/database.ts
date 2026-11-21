@@ -18,6 +18,7 @@ import type {
 } from '../types/domain';
 
 export class VigilantMemoryDB extends Dexie {
+  bookshelf_backgrounds!: Table<{ userId: string; image: Blob }, string>;
   books!: Table<LocalBookRecord, string>;
   book_resources!: Table<BookResourceRecord, [string, string]>;
   book_search_chunks!: Table<BookSearchChunkRecord, [string, number]>;
@@ -83,6 +84,7 @@ export class VigilantMemoryDB extends Dexie {
       // 15. Monotonic Server Revision Cursors & Device Registry
       sync_cursors: 'key',
     });
+    this.version(2).stores({ bookshelf_backgrounds: 'userId' });
   }
 }
 

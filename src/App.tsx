@@ -43,7 +43,10 @@ export const App: React.FC = () => {
 
   const accountId: string = authUser?.id || 'local';
   const background = useLiveQuery(() => db.bookshelf_backgrounds.get(accountId), [accountId]);
-  const backgroundUrl = useImageUrl(background?.userId === accountId ? background.image : undefined);
+  const bookshelfImages = background?.userId === accountId ? background : undefined;
+  const backgroundUrl = useImageUrl(bookshelfImages?.image);
+  const textureUrl = useImageUrl(bookshelfImages?.texture);
+  const textureFit = bookshelfImages?.textureFit ?? 'stretch';
   const [savedAppearance, setSavedAppearance] = useState<{ userId: string; value: Appearance }>();
   const appearance = savedAppearance?.userId === accountId ? savedAppearance.value : readAppearance(accountId);
   const updateAppearance = (value: Appearance) => {
@@ -521,7 +524,7 @@ export const App: React.FC = () => {
           </div>
         )}
         {activeTab === 'library' && (
-          <LibraryView key={accountId} onOpenBook={handleOpenBook} userId={accountId} backgroundUrl={backgroundUrl}
+          <LibraryView key={accountId} onOpenBook={handleOpenBook} userId={accountId} backgroundUrl={backgroundUrl} textureUrl={textureUrl} textureFit={textureFit}
             setupReady={syncedAccount === accountId}
             onChooseLook={async (preset, keepExistingPaper) => {
               const { shelf, accent, paper } = looks[preset];
@@ -534,7 +537,7 @@ export const App: React.FC = () => {
             }} />
         )}
         {activeTab === 'settings' && (
-          <SettingsView key={accountId} backgroundUrl={backgroundUrl} onSignOut={handleSignOut} userId={accountId} appearance={appearance} onAppearanceChange={updateAppearance} />
+          <SettingsView key={accountId} backgroundUrl={backgroundUrl} textureUrl={textureUrl} textureFit={textureFit} onSignOut={handleSignOut} userId={accountId} appearance={appearance} onAppearanceChange={updateAppearance} />
         )}
         {activeTab === 'profile' && (
           <ProfileView

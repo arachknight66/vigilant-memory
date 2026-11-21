@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { LocalBookRecord, ReadingStatus } from '../../types/domain';
+import type { ShelfTextureFit } from '../../db/database';
+import { shelfTextureStyle } from '../settings/bookshelf-background';
 import { BookRepository } from '../../db/repositories/BookRepository';
 import { BookCard } from './BookCard';
 import { ImportDropzone } from './ImportDropzone';
@@ -38,12 +40,15 @@ interface LibraryViewProps {
   userId?: string;
   setupReady?: boolean;
   backgroundUrl?: string;
+  textureUrl?: string;
+  textureFit?: ShelfTextureFit;
   onChooseLook?: (preset: Appearance['preset'], keepExistingPaper: boolean) => Promise<void>;
 }
 
 type SortOption = 'lastRead' | 'title' | 'author' | 'progress';
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local', setupReady, backgroundUrl, onChooseLook }) => {
+export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local', setupReady, backgroundUrl, textureUrl, textureFit = 'stretch', onChooseLook }) => {
+  const slabStyle = textureUrl ? shelfTextureStyle(textureUrl, textureFit) : undefined;
   const accountBooks = useLiveQuery(() => BookRepository.getAll(userId), [userId]);
   const books = accountBooks ?? [];
   const setupKey = `dogear-setup:${userId}`;
@@ -424,7 +429,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     shelfRows.push(row);
   }
 
-  while (shelfRows.length < (sortedBooks.length === 0 ? 0 : 2)) {
+  const minimumRows = sortedBooks.length || (!books.length && textureUrl) ? 2 : 0;
+  while (shelfRows.length < minimumRows) {
     shelfRows.push(new Array(columns).fill(null));
   }
 
@@ -802,10 +808,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                 </div>
 
                 {/* 3D Shelf Surface Floor (where books stand) */}
-                <div className="ibooks-shelf-surface" />
+                <div className="ibooks-shelf-surface" style={slabStyle} />
 
                 {/* 3D Shelf Ledge Front Lip & Drop Shadow */}
-                <div className="ibooks-shelf-ledge" />
+                <div className="ibooks-shelf-ledge" style={slabStyle} />
               </div>
             ))}
           </div>

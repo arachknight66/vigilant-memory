@@ -17,8 +17,10 @@ import type {
   VocabularyItemRecord,
 } from '../types/domain';
 
+export type ShelfTextureFit = 'stretch' | 'cover' | 'tile';
+
 export class VigilantMemoryDB extends Dexie {
-  bookshelf_backgrounds!: Table<{ userId: string; image: Blob }, string>;
+  bookshelf_backgrounds!: Table<{ userId: string; image?: Blob; texture?: Blob; textureFit?: ShelfTextureFit }, string>;
   books!: Table<LocalBookRecord, string>;
   book_resources!: Table<BookResourceRecord, [string, string]>;
   book_search_chunks!: Table<BookSearchChunkRecord, [string, number]>;

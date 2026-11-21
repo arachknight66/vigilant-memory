@@ -108,20 +108,37 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   });
   await upload.setInputFiles({ name: 'shelf.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page.getByRole('button', { name: 'Remove background' })).toBeVisible();
+  await page.getByLabel('Upload slab image').setInputFiles({
+    name: 'slab.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  });
+  await page.getByLabel('Fit slab image').selectOption('tile');
   await page.goto('/#library');
   const library = page.getByLabel('Library Bookshelf');
   await expect(library).toHaveCSS('background-image', /blob:/);
   await page.reload();
   await expect(library).toHaveCSS('background-image', /blob:/);
+  const ledge = library.locator('.ibooks-shelf-ledge').first();
+  await expect(ledge).toHaveCSS('background-image', /blob:/);
+  await expect(ledge).toHaveCSS('background-repeat', 'no-repeat, repeat-x');
   await page.getByRole('link', { name: 'Customize bookshelf' }).click();
   await page.getByRole('button', { name: 'Remove background' }).click();
   await expect(page.getByRole('button', { name: 'Remove background' })).toHaveCount(0);
+  await expect(page.getByLabel('Fit slab image')).toHaveValue('tile');
+  await page.getByRole('button', { name: 'Remove slab image' }).click();
+  await expect(page.getByLabel('Fit slab image')).toHaveCount(0);
 
   await page.goto('/#analytics');
   await expect(page).toHaveURL(/#reading-activity$/);
   const activity = page.getByRole('region', { name: 'Reading activity' });
-  const calendar = activity.getByRole('group', { name: 'Daily reading, most recent day on the right' });
+  const calendar = activity.getByRole('group', { name: 'Daily reading, oldest to newest' });
   await expect(calendar.getByRole('button')).toHaveCount(365);
+  const viewport = page.viewportSize()!;
+  for (const width of [320, 1200]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    await expect.poll(() => calendar.evaluate((grid) => grid.scrollWidth <= grid.clientWidth + 1 &&
+      grid.parentElement!.scrollWidth <= grid.parentElement!.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize(viewport);
   await calendar.getByRole('button', { pressed: true }).focus();
   const dateBefore = await activity.getByRole('status').textContent();
   await page.keyboard.press('ArrowLeft');

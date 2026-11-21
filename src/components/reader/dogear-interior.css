@@ -382,9 +382,27 @@
 .dogear-storage-notice a { text-decoration: underline; }
 .dogear-activity { margin-top: 2rem; scroll-margin-top: 1rem; }
 .dogear-activity p { margin-block: .4rem; color: var(--dogear-muted); font-size: .9rem; }
-.dogear-activity-scroll { overflow-x: auto; padding: .5rem .25rem; }
-.dogear-activity-calendar { display: grid; grid-template-rows: 1.4rem repeat(7, 24px); grid-auto-columns: 24px; gap: 3px; width: max-content; }
-.dogear-activity-month { grid-row: 1; color: var(--dogear-muted); font-size: .72rem; }
+.dogear-activity-layout { container-type: inline-size; padding: .5rem .25rem; }
+.dogear-activity-calendar {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+  grid-template-rows: 1.2rem repeat(7, auto);
+  gap: clamp(2px, .3vw, 4px);
+}
+.dogear-activity-calendar > * { grid-column: var(--week); grid-row: var(--row); min-width: 0; }
+.dogear-activity-month { color: var(--dogear-muted); font-size: .72rem; white-space: nowrap; justify-self: var(--label-align); }
+.dogear-activity-calendar button { width: 100%; aspect-ratio: 1; }
+@container (max-width: 35rem) {
+  .dogear-activity-calendar {
+    grid-template-columns: repeat(var(--band-weeks), minmax(0, 1fr));
+    grid-template-rows: 1.2rem repeat(7, auto) .5rem 1.2rem repeat(7, auto);
+  }
+  .dogear-activity-calendar > * { grid-column: var(--band-week); grid-row: var(--band-row); }
+  .dogear-activity-month { justify-self: var(--band-label-align); }
+}
+.dogear-activity-date { display: flex; align-items: center; gap: .3rem; }
+.dogear-activity-date button { min-width: 44px; font-size: 1.4rem; text-decoration: none; }
+.dogear-activity-date button:disabled { opacity: .35; }
 .dogear-activity-calendar button { background: var(--dogear-paper-edge); border: 1px solid var(--dogear-rule); border-radius: 3px; }
 .dogear-activity-calendar button[data-level='1'] { background: color-mix(in srgb, var(--dogear-accent) 35%, var(--dogear-paper)); }
 .dogear-activity-calendar button[data-level='2'] { background: color-mix(in srgb, var(--dogear-accent) 58%, var(--dogear-paper)); }
@@ -477,3 +495,6 @@
 .dogear-journal-empty > svg { flex: none; }
 .dogear-journal-empty h3 { font-size: 1.18rem; }
 .dogear-profile .dogear-activity { padding-top: 1.25rem; border-top: 1px solid var(--dogear-rule); }
+.dogear-texture-preview { height: 1.35rem; margin-top: 1rem; border-radius: .3rem; box-shadow: 0 3px 5px #25180e39; }
+.dogear-texture-fit { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .75rem; }
+.dogear-texture-fit select { min-height: 44px; padding: .35rem; border: 1px solid var(--dogear-rule); border-radius: .35rem; background: var(--dogear-paper); }

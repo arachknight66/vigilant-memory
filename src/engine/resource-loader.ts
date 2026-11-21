@@ -2,84 +2,89 @@ import { db } from '../db/database';
 import { encodeArchivePath, resolveArchiveHref } from './paths';
 
 export class ResourceLoader {
-  private activeBlobUrls: Set<string> = new Set();
+  private urls = new Map<string, string>();
+  private disposed = false;
 
-  /**
-   * Cleans up all active Object URLs created for blob fallback.
-   */
   public revokeAll(): void {
-    for (const url of this.activeBlobUrls) {
-      URL.revokeObjectURL(url);
-    }
-    this.activeBlobUrls.clear();
+    this.disposed = true;
+    for (const url of this.urls.values()) URL.revokeObjectURL(url);
+    this.urls.clear();
   }
 
-  /**
-   * Returns a URL or srcdoc content for rendering a chapter.
-   * If Service Worker is active, uses virtual URL /epub-res/{bookId}/{path}.
-   * Otherwise, rewrites sub-resources to blob URLs and returns srcdoc.
-   */
   public async loadChapterSource(
     bookId: string,
     chapterPath: string,
+    signal?: AbortSignal,
   ): Promise<{ type: 'url' | 'srcdoc'; value: string }> {
-    const isSwControlling =
-      typeof navigator !== 'undefined' &&
-      navigator.serviceWorker &&
-      Boolean(navigator.serviceWorker.controller);
-
-    if (isSwControlling) {
+    const chapter = await db.book_resources.get([bookId, chapterPath]);
+    if (!chapter) throw new Error('This chapter is unavailable on this device.');
+    if (navigator.serviceWorker?.controller) {
       const url = `/epub-res/${encodeURIComponent(bookId)}/${encodeArchivePath(chapterPath)}`;
-      return { type: 'url', value: url };
-    }
-
-    // Fallback: Rewrite relative assets to Object URLs
-    this.revokeAll();
-
-    const chapterRes = await db.book_resources.get([bookId, chapterPath]);
-    if (!chapterRes) {
-      throw new Error(`Chapter resource not found: ${chapterPath}`);
-    }
-
-    const htmlText = new TextDecoder('utf-8').decode(chapterRes.data);
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(htmlText, 'text/html');
-
-    // Rewrite relative sub-resources (<link rel="stylesheet">, <img src>, <image href>)
-    const links = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'));
-    for (const link of links) {
-      const href = link.getAttribute('href');
-      if (href) {
-        const resolved = resolveArchiveHref(chapterPath, href);
-        if (resolved) {
-          const blobUrl = await this.getOrCreateBlobUrl(bookId, resolved.path);
-          if (blobUrl) link.setAttribute('href', blobUrl);
-        }
+      try {
+        const response = await fetch(url, { signal });
+        const type = response.headers.get('content-type') ?? '';
+        await response.body?.cancel();
+        if (response.ok && type.includes('html')) return { type: 'url', value: url };
+      } catch {
+        signal?.throwIfAborted();
       }
     }
 
-    const imgs = Array.from(doc.querySelectorAll('img'));
-    for (const img of imgs) {
-      const src = img.getAttribute('src');
-      if (src) {
-        const resolved = resolveArchiveHref(chapterPath, src);
-        if (resolved) {
-          const blobUrl = await this.getOrCreateBlobUrl(bookId, resolved.path);
-          if (blobUrl) img.setAttribute('src', blobUrl);
-        }
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(chapter.data), 'text/html');
+    const policy = doc.createElement('meta');
+    policy.httpEquiv = 'Content-Security-Policy';
+    policy.content = "default-src 'none'; style-src 'unsafe-inline' blob:; img-src blob: data:; font-src blob: data:";
+    doc.head.prepend(policy);
+
+    for (const element of doc.querySelectorAll('link[rel="stylesheet"], img, image, source')) {
+      const attribute = element.matches('link') ? 'href' : element.matches('image')
+        ? (element.hasAttribute('href') ? 'href' : 'xlink:href') : 'src';
+      const destination = element.getAttribute(attribute);
+      element.removeAttribute('srcset');
+      if (!destination || destination.startsWith('data:image/')) continue;
+      const url = await this.assetUrl(bookId, chapterPath, destination, new Set());
+      if (url) element.setAttribute(attribute, url);
+      else element.removeAttribute(attribute);
+    }
+    for (const element of doc.querySelectorAll('style, [style]')) {
+      if (element.matches('style')) {
+        element.textContent = await this.rewriteCss(bookId, chapterPath, element.textContent ?? '', new Set());
+      }
+      if (element.hasAttribute('style')) {
+        element.setAttribute('style', await this.rewriteCss(bookId, chapterPath, element.getAttribute('style') ?? '', new Set()));
       }
     }
-
-    return { type: 'srcdoc', value: doc.documentElement.outerHTML };
+    return { type: 'srcdoc', value: '<!doctype html>' + doc.documentElement.outerHTML };
   }
 
-  private async getOrCreateBlobUrl(bookId: string, assetPath: string): Promise<string | null> {
-    const res = await db.book_resources.get([bookId, assetPath]);
-    if (!res) return null;
+  private async rewriteCss(bookId: string, path: string, css: string, parents: Set<string>): Promise<string> {
+    const matches = css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)|(@import\s+)(?:"([^"]*)"|'([^']*)')/gi);
+    let result = '';
+    let end = 0;
+    for (const match of matches) {
+      const href = (match[1] ?? match[2] ?? match[3] ?? match[5] ?? match[6]).trim();
+      const url = href.startsWith('#') || /^data:(?:image|font)\//i.test(href)
+        ? href : await this.assetUrl(bookId, path, href, parents);
+      result += css.slice(end, match.index) + (match[4] ?? '') + `url(${JSON.stringify(url ?? 'about:blank')})`;
+      end = match.index + match[0].length;
+    }
+    return result + css.slice(end);
+  }
 
-    const blob = new Blob([res.data as BlobPart], { type: res.mediaType });
-    const url = URL.createObjectURL(blob);
-    this.activeBlobUrls.add(url);
-    return url;
+  private async assetUrl(bookId: string, path: string, href: string, parents: Set<string>): Promise<string | null> {
+    const destination = resolveArchiveHref(path, href);
+    if (!destination || parents.has(destination.path) || this.disposed) return null;
+    let url = this.urls.get(destination.path);
+    if (!url) {
+      const resource = await db.book_resources.get([bookId, destination.path]);
+      if (!resource) return null;
+      const content = resource.mediaType === 'text/css'
+        ? await this.rewriteCss(bookId, destination.path, new TextDecoder().decode(resource.data), new Set([...parents, destination.path]))
+        : resource.data as BlobPart;
+      if (this.disposed) return null;
+      url = URL.createObjectURL(new Blob([content], { type: resource.mediaType }));
+      this.urls.set(destination.path, url);
+    }
+    return url + (destination.fragment ? '#' + encodeURIComponent(destination.fragment) : '');
   }
 }

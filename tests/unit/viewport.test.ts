@@ -28,8 +28,10 @@ describe('ViewportController & Down Scrolling Engine', () => {
       innerWidth: 800,
       innerHeight: 600,
       scrollY: 0,
+      scrollX: 0,
       scrollTo: vi.fn((opts: { left?: number; top?: number }) => {
         if (opts.top !== undefined) mockWindow.scrollY = opts.top;
+        if (opts.left !== undefined) mockWindow.scrollX = opts.left;
       }),
       scrollBy: vi.fn((opts: { left?: number; top?: number }) => {
         if (opts.top !== undefined) mockWindow.scrollY += opts.top;
@@ -122,6 +124,19 @@ describe('ViewportController & Down Scrolling Engine', () => {
     expect(win.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
 
+  it('reports blocked when the browser refuses to move within a chapter', () => {
+    const doc = iframe.contentDocument!;
+    Object.defineProperty(doc.documentElement, 'scrollWidth', { value: 2400 });
+    const onPageFailure = vi.fn();
+    const controller = new ViewportController(iframe, { onPageFailure });
+    vi.mocked(controller.contentWindow!.scrollTo).mockImplementation(() => {});
+    controller.applyTypography({ ...baseTypography, layoutMode: 'paginated' }, 'sepia');
+
+    expect(controller.turnPage(1)).toBe('blocked');
+    expect(onPageFailure).toHaveBeenCalledOnce();
+    expect(controller.isAtTop()).toBe(true);
+  });
+
   it('supports paginated mode page turns and boundaries', () => {
     const paginatedTypo: TypographyProfile = {
       ...baseTypography,
@@ -150,4 +165,10 @@ describe('ViewportController & Down Scrolling Engine', () => {
     const atStart = controller.prevPage();
     expect(atStart).toBe(false); // Can't go back beyond page 0
   });
+});
+
+it('maps fractional spreads and the reachable end of a partial final spread', async () => {
+  const { buildPageOffsets } = await import('../../src/engine/viewport');
+  expect(buildPageOffsets(901.5, 901.5, 2240.5)).toEqual([0, 901.5, 1803]);
+  expect(buildPageOffsets(400, 400, 400.3)).toEqual([0]);
 });

@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import type { AnnotationRecord, TextAnchor, ThemeName, TypographyProfile } from '../../types/domain';
-import { ViewportController, THEME_STYLES, type ViewportMetrics } from '../../engine/viewport';
+import { ViewportController, THEME_STYLES, type PageTurnResult, type ViewportMetrics } from '../../engine/viewport';
 import { syncChapterHighlights } from '../../engine/highlights';
 import { isFootnoteLink, extractFootnoteContent, type FootnoteContent } from '../../engine/footnotes';
 import { rangeToTextAnchor } from '../../engine/cfi';
-import { db } from '../../db/database';
+import { ResourceLoader } from '../../engine/resource-loader';
 
 export interface ViewportIframeHandle {
   scrollDown: (amount?: number) => boolean;
   scrollUp: (amount?: number) => boolean;
-  nextPage: () => boolean;
-  prevPage: () => boolean;
+  turnPage: (direction: -1 | 1) => PageTurnResult;
   scrollToTop: () => void;
   scrollToBottom: () => void;
   isAtTop: () => boolean;
@@ -36,6 +35,9 @@ export interface ViewportIframeProps {
   onHighlightClick: (annotation: AnnotationRecord, x: number, y: number) => void;
   onTextSelect: (text: string, anchor: TextAnchor, x: number, y: number) => void;
   onClearSelection: () => void;
+  onContents: () => void;
+  onReadyChange: (ready: boolean) => void;
+  onTurn: (direction: -1 | 1) => void;
   onPrevChapter?: () => void;
   onNextChapter?: () => void;
 }
@@ -61,6 +63,9 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       onHighlightClick,
       onTextSelect,
       onClearSelection,
+      onContents,
+      onReadyChange,
+      onTurn,
       onPrevChapter,
       onNextChapter,
     },
@@ -71,6 +76,20 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
     const viewportCallbacks = useRef({ onMetricsChange, onPageTurn });
     viewportCallbacks.current = { onMetricsChange, onPageTurn };
     const [isLoaded, setIsLoaded] = useState(false);
+    const [loadError, setLoadError] = useState(false);
+    const [pageFailure, setPageFailure] = useState(false);
+    const [scrolling, setScrolling] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    const loadedSource = useRef<{ type: 'url' | 'srcdoc'; value: string } | null>(null);
+    const chapterEvents = useRef<AbortController | null>(null);
+    const readyCallback = useRef(onReadyChange);
+    readyCallback.current = onReadyChange;
+    const input = useRef({ onTurn, onPrevChapter, onNextChapter, annotations, activeSearchAnchor, theme, onFootnoteClick, onInternalLinkClick, onHighlightClick, onClearSelection, onTextSelect, onToggleChrome });
+    input.current = { onTurn, onPrevChapter, onNextChapter, annotations, activeSearchAnchor, theme, onFootnoteClick, onInternalLinkClick, onHighlightClick, onClearSelection, onTextSelect, onToggleChrome };
+    const layout = scrolling ? { ...typography, layoutMode: 'scrolled' as const } : typography;
+    const currentLayout = useRef({ layout, theme });
+    currentLayout.current = { layout, theme };
+    const appliedLayout = useRef<{ typography: TypographyProfile; theme: ThemeName; scrolling: boolean } | null>(null);
     const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
     // Expose handle methods to parent
@@ -79,8 +98,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       () => ({
         scrollDown: (amt) => controllerRef.current?.scrollDown(amt) ?? false,
         scrollUp: (amt) => controllerRef.current?.scrollUp(amt) ?? false,
-        nextPage: () => controllerRef.current?.nextPage() ?? false,
-        prevPage: () => controllerRef.current?.prevPage() ?? false,
+        turnPage: (direction) => controllerRef.current?.turnPage(direction) ?? 'blocked',
         scrollToTop: () => controllerRef.current?.scrollToTop(),
         scrollToBottom: () => controllerRef.current?.scrollToBottom(),
         isAtTop: () => controllerRef.current?.isAtTop() ?? true,
@@ -94,6 +112,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       if (!iframeRef.current) return;
 
       const controller = new ViewportController(iframeRef.current, {
+        onPageFailure: () => setPageFailure(true),
         onMetricsChange: (metrics) => viewportCallbacks.current.onMetricsChange(metrics),
         onPageTurn: (anchor, chars) => viewportCallbacks.current.onPageTurn(anchor, chars),
       });
@@ -101,57 +120,40 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       return () => { controllerRef.current = null; };
     }, []);
 
-    // Load chapter content from IndexedDB and set srcdoc
     useEffect(() => {
+      const loader = new ResourceLoader();
+      const request = new AbortController();
       let active = true;
+      loadedSource.current = null;
       setIsLoaded(false);
+      readyCallback.current(false);
+      setLoadError(false);
+      setPageFailure(false);
+      setScrolling(false);
+      touchStartRef.current = null;
+      const iframe = iframeRef.current;
+      if (!iframe) return;
 
-      async function loadChapter() {
-        const resource = await db.book_resources.get([bookId, chapterPath]);
+      loader.loadChapterSource(bookId, chapterPath, request.signal).then((source) => {
         if (!active) return;
-
-        if (!resource) {
-          if (iframeRef.current) {
-            controllerRef.current?.setSpineItem(spineIndex, spineIdref);
-            iframeRef.current.srcdoc = `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"/><title>Chapter Unavailable</title></head>
-<body style="font-family: -apple-system, sans-serif; text-align: center; padding: 60px 20px; color: #78716c;">
-  <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 8px;">Chapter Content Not Found</h2>
-  <p style="font-size: 0.875rem; margin-bottom: 16px;">This chapter could not be located in local offline storage.</p>
-  <p style="font-size: 0.75rem; opacity: 0.7;">Use the Table of Contents or arrow keys to navigate to another chapter.</p>
-</body>
-</html>`;
-          }
-          return;
+        loadedSource.current = source;
+        controllerRef.current?.setSpineItem(spineIndex, spineIdref);
+        if (source.type === 'url') {
+          iframe.removeAttribute('srcdoc');
+          iframe.src = source.value;
+        } else {
+          iframe.removeAttribute('src');
+          iframe.srcdoc = source.value;
         }
-
-        const htmlText = new TextDecoder('utf-8').decode(resource.data);
-
-        // Determine directory of chapter for <base> tag so relative images resolve
-        const parts = chapterPath.split('/');
-        parts.pop();
-        const baseDir = parts.length > 0 ? parts.join('/') + '/' : '';
-        const baseHref = `/epub-res/${bookId}/${baseDir}`;
-
-        // Inject <base> tag if not already present
-        let finalHtml = htmlText;
-        if (!/<base\s/i.test(finalHtml)) {
-          finalHtml = finalHtml.replace(/<head[^>]*>/i, `$&<base href="${baseHref}">`);
-        }
-
-        if (iframeRef.current && active) {
-          controllerRef.current?.setSpineItem(spineIndex, spineIdref);
-          iframeRef.current.srcdoc = finalHtml;
-        }
-      }
-
-      loadChapter();
+      }).catch(() => { if (active) setLoadError(true); });
 
       return () => {
         active = false;
+        request.abort();
+        chapterEvents.current?.abort();
+        loader.revokeAll();
       };
-    }, [bookId, chapterPath, spineIndex, spineIdref]);
+    }, [bookId, chapterPath, spineIndex, spineIdref, attempt]);
 
     // Synchronize highlights and styles whenever annotations, theme, or search anchor changes
     const refreshHighlights = useCallback(() => {
@@ -175,54 +177,97 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       const win = iframe.contentWindow;
       if (!doc || !win) return;
 
-      setIsLoaded(true);
-
-      // Apply typography & theme
-      controller.applyTypography(typography, theme);
-
-      // Initial highlight sync
-      refreshHighlights();
-
-      // Navigation target
-      if (startAtBottom) {
-        setTimeout(() => {
-          controller.scrollToBottom();
-        }, 60);
-      } else if (targetAnchor) {
-        setTimeout(() => {
-          controller.navigateToAnchor(targetAnchor);
-        }, 60);
-      } else {
-        controller.goToPage(0);
+      const source = loadedSource.current;
+      if (!source || (source.type === 'url' ? win.location.pathname !== source.value : win.location.href !== 'about:srcdoc')) return;
+      if (!doc.body || doc.querySelector('parsererror')) {
+        setLoadError(true);
+        return;
       }
 
-      // Attach event listeners inside iframe
-      attachIframeListeners(doc, win);
+      chapterEvents.current?.abort();
+      const lifetime = new AbortController();
+      chapterEvents.current = lifetime;
+      controller.applyTypography(layout, theme);
+      appliedLayout.current = { typography, theme, scrolling };
+      if (startAtBottom) controller.scrollToBottom();
+      else if (targetAnchor) controller.navigateToAnchor(targetAnchor);
+      else controller.goToPage(0);
+      refreshHighlights();
+      attachIframeListeners(doc, win, lifetime.signal);
+      setIsLoaded(true);
+      readyCallback.current(true);
+
+      const reflow = () => {
+        if (lifetime.signal.aborted) return;
+        const anchor = controller.getActiveAnchor() ?? controller.getVisibleAnchor();
+        const config = currentLayout.current;
+        controller.applyTypography(config.layout, config.theme);
+        if (anchor) controller.navigateToAnchor(anchor, false);
+      };
+      let width = iframe.clientWidth;
+      let height = iframe.clientHeight;
+      const observer = new ResizeObserver(() => {
+        if (width === iframe.clientWidth && height === iframe.clientHeight) return;
+        width = iframe.clientWidth;
+        height = iframe.clientHeight;
+        reflow();
+      });
+      observer.observe(iframe);
+      lifetime.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+      doc.fonts?.addEventListener('loadingdone', reflow, { signal: lifetime.signal });
+      doc.addEventListener('load', (event) => {
+        if ((event.target as Element)?.localName === 'img') reflow();
+      }, { capture: true, signal: lifetime.signal });
+
     };
 
-    // Re-apply typography and recalculate on prop changes
     useEffect(() => {
-      if (!isLoaded || !controllerRef.current) return;
-      controllerRef.current.applyTypography(typography, theme);
-      refreshHighlights();
-    }, [typography, theme, isLoaded, refreshHighlights]);
+      const controller = controllerRef.current;
+      if (!isLoaded || !controller) return;
+      const applied = appliedLayout.current;
+      if (applied?.typography === typography && applied.theme === theme && applied.scrolling === scrolling) return;
+      appliedLayout.current = { typography, theme, scrolling };
+      const anchor = controller.getActiveAnchor() ?? controller.getVisibleAnchor();
+      controller.applyTypography(currentLayout.current.layout, theme);
+      if (anchor) controller.navigateToAnchor(anchor, false);
+    }, [typography, theme, scrolling, isLoaded]);
 
-    // Navigate to targetAnchor when it updates externally
     useEffect(() => {
-      if (!isLoaded || !targetAnchor || !controllerRef.current) return;
-      controllerRef.current.navigateToAnchor(targetAnchor);
+      if (isLoaded) refreshHighlights();
+    }, [isLoaded, refreshHighlights]);
+
+    useEffect(() => {
+      if (isLoaded && targetAnchor) controllerRef.current?.navigateToAnchor(targetAnchor);
     }, [targetAnchor, isLoaded]);
 
     // Attach touch, click, pointer, wheel, keyboard, and scroll listeners
-    const attachIframeListeners = (doc: Document, win: Window) => {
+    const attachIframeListeners = (doc: Document, win: Window, signal: AbortSignal) => {
       // 1. Pointer / Click handling
       let pointerDownPos: { x: number; y: number; time: number } | null = null;
 
       doc.addEventListener('pointerdown', (e) => {
         pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };
-      });
+      }, { signal });
 
-      doc.addEventListener('pointerup', async (e) => {
+      doc.addEventListener('click', async (event) => {
+        const link = (event.target as Element | null)?.closest('a[href]') as HTMLAnchorElement | null;
+        if (!link) return;
+        event.preventDefault();
+        if (win.getSelection()?.toString().trim()) return;
+        const href = link.getAttribute('href');
+        if (!href) return;
+        if (isFootnoteLink(link)) {
+          const footnote = await extractFootnoteContent(bookId, chapterPath, href);
+          if (signal.aborted) return;
+          if (footnote) {
+            input.current.onFootnoteClick(footnote);
+            return;
+          }
+        }
+        input.current.onInternalLinkClick(href);
+      }, { signal });
+
+      doc.addEventListener('pointerup', (e) => {
         const selection = win.getSelection();
         const hasSelection = selection && !selection.isCollapsed && selection.toString().trim().length > 0;
 
@@ -236,35 +281,18 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         const dt = performance.now() - pointerDownPos.time;
 
         // Ignore drags / multi-touches
-        if (dx > 12 || dy > 12 || dt > 350) return;
+        if (dx >= 10 || dy >= 10 || dt >= 250) return;
 
         const target = e.target as HTMLElement | null;
         if (!target) return;
 
-        // Check if clicked link
-        const anchorEl = target.closest('a') as HTMLAnchorElement | null;
-        if (anchorEl) {
-          e.preventDefault();
-          if (isFootnoteLink(anchorEl)) {
-            const rawHref = anchorEl.getAttribute('href') || '';
-            const footnote = await extractFootnoteContent(bookId, chapterPath, rawHref);
-            if (footnote) {
-              onFootnoteClick(footnote);
-              return;
-            }
-          }
-          const rawHref = anchorEl.getAttribute('href');
-          if (rawHref) {
-            onInternalLinkClick(rawHref);
-            return;
-          }
-        }
+        if (target.closest('a[href]')) return;
 
         // Check if clicked an existing highlight
         const iframeRect = iframeRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
-        for (const ann of annotations) {
+        const hitMap = syncChapterHighlights(win, doc, input.current.annotations, input.current.activeSearchAnchor, ['dark', 'oled'].includes(input.current.theme));
+        for (const ann of input.current.annotations) {
           if (ann.deletedAt || ann.type === 'bookmark') continue;
-          const hitMap = syncChapterHighlights(win, doc, annotations, activeSearchAnchor, theme === 'dark');
           const item = hitMap.get(ann.id);
           if (item) {
             for (const r of item.rects) {
@@ -274,7 +302,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
                 e.clientY >= r.top &&
                 e.clientY <= r.bottom
               ) {
-                onHighlightClick(ann, iframeRect.left + e.clientX, iframeRect.top + e.clientY);
+                input.current.onHighlightClick(ann, iframeRect.left + e.clientX, iframeRect.top + e.clientY);
                 return;
               }
             }
@@ -287,17 +315,15 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
 
         if (tapX < width * 0.25) {
           // Prev Page
-          const moved = controllerRef.current?.prevPage();
-          if (!moved && onPrevChapter) onPrevChapter();
+          input.current.onTurn(-1);
         } else if (tapX > width * 0.75) {
           // Next Page
-          const moved = controllerRef.current?.nextPage();
-          if (!moved && onNextChapter) onNextChapter();
+          input.current.onTurn(1);
         } else {
           // Center: toggle chrome
-          onToggleChrome();
+          input.current.onToggleChrome();
         }
-      });
+      }, { signal });
 
       // 2. Mouse Wheel and Trackpad scrolling
       let lastWheelTime = 0;
@@ -305,7 +331,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
 
       const handleWheel = (e: WheelEvent) => {
         const now = performance.now();
-        if (typography.layoutMode === 'paginated') {
+        if (controllerRef.current?.getLayoutMode() === 'paginated') {
           // Paginated: convert wheel into page turns
           e.preventDefault();
           wheelAccumulator += e.deltaY;
@@ -316,11 +342,9 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
             wheelAccumulator = 0;
 
             if (isDown) {
-              const moved = controllerRef.current?.nextPage();
-              if (!moved && onNextChapter) onNextChapter();
+              input.current.onTurn(1);
             } else {
-              const moved = controllerRef.current?.prevPage();
-              if (!moved && onPrevChapter) onPrevChapter();
+              input.current.onTurn(-1);
             }
           }
         } else {
@@ -331,14 +355,14 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
             if (wheelAccumulator > 160 && now - lastWheelTime > 400) {
               lastWheelTime = now;
               wheelAccumulator = 0;
-              if (onNextChapter) onNextChapter();
+              input.current.onNextChapter?.();
             }
           } else if (e.deltaY < 0 && controllerRef.current?.isAtTop()) {
             wheelAccumulator += e.deltaY;
             if (wheelAccumulator < -160 && now - lastWheelTime > 400) {
               lastWheelTime = now;
               wheelAccumulator = 0;
-              if (onPrevChapter) onPrevChapter();
+              input.current.onPrevChapter?.();
             }
           } else {
             wheelAccumulator = 0;
@@ -346,12 +370,12 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         }
       };
 
-      doc.addEventListener('wheel', handleWheel, { passive: false });
+      doc.addEventListener('wheel', handleWheel, { passive: false, signal });
 
       // 3. Continuous Scroll listener (for scrolled mode progress & settle)
       let scrollDebounceTimer: ReturnType<typeof setTimeout> | null = null;
       const handleScroll = () => {
-        if (typography.layoutMode !== 'scrolled') return;
+        if (controllerRef.current?.getLayoutMode() !== 'scrolled') return;
         controllerRef.current?.updateScrolledMetrics();
 
         if (scrollDebounceTimer) clearTimeout(scrollDebounceTimer);
@@ -360,65 +384,40 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         }, 250);
       };
 
-      win.addEventListener('scroll', handleScroll, { passive: true });
+      signal.addEventListener('abort', () => {
+        if (scrollDebounceTimer) clearTimeout(scrollDebounceTimer);
+      }, { once: true });
+      win.addEventListener('scroll', handleScroll, { passive: true, signal });
 
       // 4. Keyboard Navigation inside iframe
       const handleIframeKeyDown = (e: KeyboardEvent) => {
-        if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-
-        if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'j') {
-          e.preventDefault();
-          if (typography.layoutMode === 'paginated') {
-            const moved = controllerRef.current?.nextPage();
-            if (!moved && onNextChapter) onNextChapter();
-          } else {
-            const isLargeJump = e.key === 'PageDown' || e.key === ' ';
-            const step = isLargeJump ? win.innerHeight * 0.8 : 160;
-            const moved = controllerRef.current?.scrollDown(step);
-            if (!moved && onNextChapter) onNextChapter();
-          }
-        } else if (
-          e.key === 'ArrowUp' ||
-          e.key === 'PageUp' ||
-          (e.key === ' ' && e.shiftKey) ||
-          e.key === 'k'
-        ) {
-          e.preventDefault();
-          if (typography.layoutMode === 'paginated') {
-            const moved = controllerRef.current?.prevPage();
-            if (!moved && onPrevChapter) onPrevChapter();
-          } else {
-            const isLargeJump = e.key === 'PageUp' || (e.key === ' ' && e.shiftKey);
-            const step = isLargeJump ? win.innerHeight * 0.8 : 160;
-            const moved = controllerRef.current?.scrollUp(step);
-            if (!moved && onPrevChapter) onPrevChapter();
-          }
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          const moved = controllerRef.current?.nextPage();
-          if (!moved && onNextChapter) onNextChapter();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          const moved = controllerRef.current?.prevPage();
-          if (!moved && onPrevChapter) onPrevChapter();
-        } else if (e.key === 'Escape') {
-          onToggleChrome();
+        if ((e.target as HTMLElement)?.closest('input, textarea, button, a, [contenteditable]')) return;
+        if (e.key === 'Escape' || e.key.toLowerCase() === 'm') {
+          input.current.onToggleChrome();
+          return;
         }
+        const previous = ['ArrowLeft', 'ArrowUp', 'PageUp', 'k'].includes(e.key) || (e.key === ' ' && e.shiftKey);
+        const next = ['ArrowRight', 'ArrowDown', 'PageDown', 'j'].includes(e.key) || e.key === ' ';
+        if (!previous && !next) return;
+        e.preventDefault();
+        input.current.onTurn(previous ? -1 : 1);
       };
-
-      doc.addEventListener('keydown', handleIframeKeyDown);
+      doc.addEventListener('keydown', handleIframeKeyDown, { signal });
 
       // 5. Touch swipe gesture detection (horizontal & vertical)
       doc.addEventListener(
         'touchstart',
         (e) => {
-          if (e.touches.length === 1) {
+          if (e.touches.length !== 1) touchStartRef.current = null;
+          else {
             const t = e.touches[0];
             touchStartRef.current = { x: t.clientX, y: t.clientY, time: performance.now() };
           }
         },
-        { passive: true },
+        { passive: true, signal },
       );
+
+      doc.addEventListener('touchcancel', () => { touchStartRef.current = null; }, { signal });
 
       doc.addEventListener(
         'touchend',
@@ -429,44 +428,28 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
           const dy = t.clientY - touchStartRef.current.y;
           touchStartRef.current = null;
 
-          if (typography.layoutMode === 'paginated') {
-            // Horizontal swipe
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-              if (dx < 0) {
-                const moved = controllerRef.current?.nextPage();
-                if (!moved && onNextChapter) onNextChapter();
-              } else {
-                const moved = controllerRef.current?.prevPage();
-                if (!moved && onPrevChapter) onPrevChapter();
-              }
-            }
-            // Vertical swipe in paginated mode: swipe up -> next, swipe down -> prev
-            else if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) {
-              if (dy < 0) {
-                const moved = controllerRef.current?.nextPage();
-                if (!moved && onNextChapter) onNextChapter();
-              } else {
-                const moved = controllerRef.current?.prevPage();
-                if (!moved && onPrevChapter) onPrevChapter();
-              }
+          if (controllerRef.current?.getLayoutMode() === 'paginated') {
+            if (!win.getSelection()?.isCollapsed && win.getSelection()?.toString()) return;
+            if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy)) {
+              input.current.onTurn(dx < 0 ? 1 : -1);
             }
           } else {
             // In scrolled mode: pull up at bottom -> next chapter, pull down at top -> prev chapter
             if (dy < -60 && controllerRef.current?.isAtBottom()) {
-              if (onNextChapter) onNextChapter();
+              input.current.onNextChapter?.();
             } else if (dy > 60 && controllerRef.current?.isAtTop()) {
-              if (onPrevChapter) onPrevChapter();
+              input.current.onPrevChapter?.();
             }
           }
         },
-        { passive: true },
+        { passive: true, signal },
       );
 
       // 6. Selection change
       doc.addEventListener('selectionchange', () => {
         const sel = win.getSelection();
         if (!sel || sel.isCollapsed || !sel.toString().trim()) {
-          onClearSelection();
+          input.current.onClearSelection();
           return;
         }
 
@@ -477,14 +460,14 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
           const anchor = rangeToTextAnchor(doc, range, spineIndex, spineIdref);
           const iframeRect = iframeRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
 
-          onTextSelect(
+          input.current.onTextSelect(
             text,
             anchor,
             iframeRect.left + rect.left + rect.width / 2,
             iframeRect.top + rect.top,
           );
         }
-      });
+      }, { signal });
     };
 
     const themeBg = THEME_STYLES[theme]?.bg || '#FAF8F5';
@@ -494,6 +477,31 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         style={{ backgroundColor: themeBg }}
         className="relative w-full h-full overflow-hidden select-none transition-colors duration-300"
       >
+        {!isLoaded && !loadError && (
+          <div role="status" className="absolute inset-0 z-10 grid place-content-center bg-inherit text-stone-600 dark:text-stone-300">
+            Loading chapter…
+          </div>
+        )}
+        {loadError && (
+          <div role="alert" className="absolute inset-0 z-10 grid place-content-center gap-2 bg-inherit text-center">
+            <p>This chapter is unavailable.</p>
+            <button onClick={() => setAttempt((value) => value + 1)}>Retry</button>
+            <button onClick={onContents}>Contents</button>
+          </div>
+        )}
+        {pageFailure && !scrolling && (
+          <div role="status" className="absolute inset-x-3 bottom-3 z-10 rounded bg-stone-100 p-3 text-stone-900">
+            <p>This chapter could not turn the page.</p>
+            <button className="min-h-11 mr-4 underline" onClick={() => {
+              setPageFailure(false);
+              const controller = controllerRef.current;
+              const anchor = controller?.getActiveAnchor();
+              controller?.applyTypography(typography, theme);
+              if (anchor) controller?.navigateToAnchor(anchor, false);
+            }}>Retry pages</button>
+            <button className="min-h-11 underline" onClick={() => setScrolling(true)}>Read by scrolling</button>
+          </div>
+        )}
         <iframe
           ref={iframeRef}
           sandbox="allow-same-origin"

@@ -1,3 +1,4 @@
+import { readingSoundsEnabled, setReadingSoundsEnabled } from '../../audio/reader-sounds';
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ThemeName } from '../../types/domain';
@@ -14,6 +15,7 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, userId = 'local' }) => {
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
+  const [soundsEnabled, setSoundsEnabled] = React.useState(readingSoundsEnabled);
   const currentTheme = preferences?.theme || 'sepia';
 
   const handleThemeChange = (theme: ThemeName) => {
@@ -92,6 +94,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, userId = 
           </button>
         </div>
       </div>
+
+      <section className="dogear-sound-setting" aria-labelledby="dogear-sound-label">
+        <div>
+          <h2 id="dogear-sound-label">Reading sounds</h2>
+          <p>Soft paper sounds for page turns and bookmarks on this device.</p>
+        </div>
+        <button type="button" className="dogear-sound-switch" role="switch"
+          aria-labelledby="dogear-sound-label" aria-checked={soundsEnabled}
+          onClick={() => setSoundsEnabled(setReadingSoundsEnabled(!soundsEnabled))}
+        ><span aria-hidden="true" /></button>
+      </section>
 
       {/* Sync Account Panel */}
       <SyncAccountPanel onSignOut={onSignOut} />

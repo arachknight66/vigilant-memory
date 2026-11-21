@@ -1,3 +1,4 @@
+import { playReaderSound } from '../../audio/reader-sounds';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
@@ -41,7 +42,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     () => db.annotations.where('bookId').equals(bookId).toArray(),
     [bookId],
   ) || [];
-  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
+  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(book?.userId), [book?.userId]);
 
   // UI Store
   const {
@@ -52,6 +53,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     dictionaryPopover,
     whispersyncPrompt,
     toggleChrome,
+    setChromeVisible,
     setActiveDrawer,
     setActiveFootnote,
     setSelectionToolbar,
@@ -66,6 +68,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
   const [startAtBottom, setStartAtBottom] = useState<boolean>(false);
   const [activeSearchAnchor, setActiveSearchAnchor] = useState<TextAnchor | null>(null);
   const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
+  const [chapterReady, setChapterReady] = useState(false);
   const [metrics, setMetrics] = useState<ViewportMetrics>({
     currentPage: 0,
     totalPages: 1,
@@ -73,6 +76,8 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     viewportWidth: 0,
     columnStride: 0,
   });
+
+  useEffect(() => { setChromeVisible(false); }, [bookId, setChromeVisible]);
 
   const viewportRef = useRef<ViewportIframeHandle>(null);
   const backStackRef = useRef<NavigationBackStack>(new NavigationBackStack());
@@ -230,6 +235,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         anchor,
       });
     }
+    playReaderSound('bookmark');
   };
 
   // Internal link navigation
@@ -380,6 +386,24 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     setSelectionToolbar(null);
   };
 
+  const changeChapter = (direction: -1 | 1) => {
+    const spine = book?.spine;
+    const index = currentSpineIndex + direction;
+    if (!spine || index < 0 || index >= spine.length) return;
+    setChapterReady(false);
+    setCurrentSpineIndex(index);
+    setTargetAnchor(null);
+    setStartAtBottom(direction === -1);
+    playReaderSound('page');
+  };
+
+  const turnPage = (direction: -1 | 1) => {
+    if (!chapterReady || !viewportRef.current) return;
+    const result = viewportRef.current.turnPage(direction);
+    if (result === 'boundary') changeChapter(direction);
+    else if (result === 'moved' && currentTypography.layoutMode === 'paginated') playReaderSound('page');
+  };
+
   // Keyboard navigation shortcuts (ADR-012, UX Spec)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -413,51 +437,22 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         case ' ':
         case 'j':
         case 'J':
+        case 'ArrowRight':
+          if ((e.target as HTMLElement)?.closest('button, a, [contenteditable]')) break;
           e.preventDefault();
-          {
-            const moved = viewportRef.current?.scrollDown();
-            if (!moved && currentSpineIndex < (book?.spine.length || 0) - 1) {
-              setCurrentSpineIndex(currentSpineIndex + 1);
-              setTargetAnchor(null);
-              setStartAtBottom(false);
-            }
-          }
+          turnPage(e.key === ' ' && e.shiftKey ? -1 : 1);
           break;
         case 'ArrowUp':
         case 'PageUp':
         case 'k':
         case 'K':
-          e.preventDefault();
-          {
-            const moved = viewportRef.current?.scrollUp();
-            if (!moved && currentSpineIndex > 0) {
-              setCurrentSpineIndex(currentSpineIndex - 1);
-              setTargetAnchor(null);
-              setStartAtBottom(true);
-            }
-          }
-          break;
-        case 'ArrowRight':
-          e.preventDefault();
-          {
-            const moved = viewportRef.current?.nextPage();
-            if (!moved && currentSpineIndex < (book?.spine.length || 0) - 1) {
-              setCurrentSpineIndex(currentSpineIndex + 1);
-              setTargetAnchor(null);
-              setStartAtBottom(false);
-            }
-          }
-          break;
         case 'ArrowLeft':
           e.preventDefault();
-          {
-            const moved = viewportRef.current?.prevPage();
-            if (!moved && currentSpineIndex > 0) {
-              setCurrentSpineIndex(currentSpineIndex - 1);
-              setTargetAnchor(null);
-              setStartAtBottom(true);
-            }
-          }
+          turnPage(-1);
+          break;
+        case 'm':
+        case 'M':
+          toggleChrome();
           break;
         case '[':
           e.preventDefault();
@@ -538,7 +533,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     <div
       data-theme={theme}
       style={{ backgroundColor: THEME_STYLES[theme]?.bg || '#FAF8F5' }}
-      className="relative w-screen h-screen overflow-hidden font-serif select-none transition-colors duration-300"
+      className="dogear-reader relative w-screen h-dvh overflow-hidden font-serif select-none"
     >
       {/* Top Header Chrome */}
       <ReaderHeader
@@ -617,20 +612,11 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
           onClearSelection={() => {
             setSelectionToolbar(null);
           }}
-          onPrevChapter={() => {
-            if (currentSpineIndex > 0) {
-              setCurrentSpineIndex(currentSpineIndex - 1);
-              setTargetAnchor(null);
-              setStartAtBottom(true);
-            }
-          }}
-          onNextChapter={() => {
-            if (currentSpineIndex < book.spine.length - 1) {
-              setCurrentSpineIndex(currentSpineIndex + 1);
-              setTargetAnchor(null);
-              setStartAtBottom(false);
-            }
-          }}
+          onTurn={turnPage}
+          onReadyChange={setChapterReady}
+          onContents={() => setActiveDrawer('toc')}
+          onPrevChapter={() => changeChapter(-1)}
+          onNextChapter={() => changeChapter(1)}
         />
       </main>
 
@@ -649,6 +635,12 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         onPopBack={handlePopBack}
         onPopForward={handlePopForward}
         onLocationScrub={handleLocationScrub}
+        onPrevious={() => turnPage(-1)}
+        onNext={() => turnPage(1)}
+        onContents={() => setActiveDrawer('toc')}
+        onReveal={() => setChromeVisible(true)}
+        canPrevious={chapterReady && (currentSpineIndex > 0 || metrics.currentPage > 0)}
+        canNext={chapterReady && (currentSpineIndex < book.spine.length - 1 || metrics.currentPage < metrics.totalPages - 1)}
       />
 
       {/* Popovers */}

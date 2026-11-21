@@ -1,3 +1,4 @@
+import './components/reader/dogear-interior.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PreferenceRepository } from './db/repositories/PreferenceRepository';
@@ -42,7 +43,7 @@ export const App: React.FC = () => {
   const [authUser, setAuthUser] = useState<any | null>(null);
   const [authInitialized, setAuthInitialized] = useState<boolean>(false);
 
-  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(), []);
+  const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(authUser?.id), [authUser?.id]);
 
   // Initialize sync engine & background listeners
   useEffect(() => {
@@ -374,16 +375,13 @@ export const App: React.FC = () => {
 
   // Main App Shell (Bookshelf, Vocabulary, Analytics, Settings)
   return (
-    <div className="flex h-screen h-dvh w-screen overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 select-none">
+    <div data-tab={activeTab} className="dogear-interior flex h-screen h-dvh w-screen overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 select-none">
       {/* Desktop Left Navigation Rail (>= 768px) with Classic iBooks Wood Paneling */}
-      <aside className="hidden md:flex flex-col justify-between w-60 ibooks-sidebar p-4 shrink-0 text-[#FAF5EB]">
+      <aside className="hidden md:flex flex-col justify-between w-56 ibooks-sidebar dogear-rail p-4 shrink-0 text-[#FAF5EB]">
         <div className="space-y-6">
           {/* Brand Header */}
-          <div
-            onClick={() => navigateTo('landing')}
-            className="flex items-center gap-2.5 px-2 py-1 cursor-pointer group"
-            title="View Product Tour / Landing"
-          >
+          <a href="#home" className="dogear-rail-brand flex items-center gap-3">
+
             <div className="w-8 h-8 rounded-lg bg-linear-to-b from-amber-600 to-amber-900 border border-amber-950 flex items-center justify-center text-amber-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
               <BookOpen className="w-4 h-4" />
             </div>
@@ -391,13 +389,13 @@ export const App: React.FC = () => {
               <h2 className="ibooks-title font-serif font-bold text-base tracking-tight text-amber-100">
                 Dogear
               </h2>
-              <p className="text-[10px] text-amber-300/70 font-serif">Classic EPUB Instrument</p>
             </div>
-          </div>
+          </a>
 
           {/* Navigation Links */}
-          <nav className="space-y-1 text-xs">
+          <nav aria-label="Library navigation" className="space-y-1 text-sm">
             <button
+              aria-current={activeTab === 'library' ? 'page' : undefined}
               onClick={() => {
                 setActiveTab('library');
                 window.location.hash = '#library';
@@ -413,6 +411,7 @@ export const App: React.FC = () => {
             </button>
 
             <button
+              aria-current={activeTab === 'vocabulary' ? 'page' : undefined}
               onClick={() => {
                 setActiveTab('vocabulary');
                 window.location.hash = '#vocabulary';
@@ -428,6 +427,7 @@ export const App: React.FC = () => {
             </button>
 
             <button
+              aria-current={activeTab === 'analytics' ? 'page' : undefined}
               onClick={() => {
                 setActiveTab('analytics');
                 window.location.hash = '#analytics';
@@ -443,6 +443,7 @@ export const App: React.FC = () => {
             </button>
 
             <button
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
               onClick={() => {
                 setActiveTab('settings');
                 window.location.hash = '#settings';
@@ -458,6 +459,7 @@ export const App: React.FC = () => {
             </button>
 
             <button
+              aria-current={activeTab === 'profile' ? 'page' : undefined}
               onClick={() => {
                 setActiveTab('profile');
                 window.location.hash = '#profile';
@@ -515,10 +517,6 @@ export const App: React.FC = () => {
 
         {/* Footer info in desktop sidebar */}
         <div className="px-3 py-2 text-[10px] text-amber-400/60 border-t border-amber-950/60 flex items-center justify-between">
-          <div>
-            <p className="font-serif">Personal Library</p>
-            <p className="font-mono mt-0.5 text-amber-500/70">v0.1.0</p>
-          </div>
           <button
             onClick={() => {
               window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
@@ -533,7 +531,7 @@ export const App: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 h-full overflow-y-auto pb-20 md:pb-0 overscroll-y-contain">
+      <main className="dogear-workspace min-w-0 flex-1 h-full overflow-y-auto pb-20 md:pb-0 overscroll-y-contain">
         {openingBook && (
           <div className="sticky top-0 z-20 flex flex-wrap items-center gap-3 bg-amber-50 p-3 text-stone-900">
             {openingBook.error ? (
@@ -582,12 +580,13 @@ export const App: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation Bar (< 768px) with Safe Area Support */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 h-[calc(3.5rem+env(safe-area-inset-bottom,0px))] ibooks-header border-t border-[#75757d] shadow-lg flex items-center justify-around z-30 pb-[env(safe-area-inset-bottom,0px)]">
+      <nav aria-label="Library navigation" className="dogear-tabbar md:hidden fixed bottom-0 inset-x-0 h-[calc(3.5rem+env(safe-area-inset-bottom,0px))] ibooks-header border-t border-[#75757d] shadow-lg flex items-center justify-around z-30 pb-[env(safe-area-inset-bottom,0px)]">
         <button
           onClick={() => {
             setActiveTab('library');
             window.location.hash = '#library';
           }}
+          aria-current={activeTab === 'library' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'library'
               ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
@@ -603,6 +602,7 @@ export const App: React.FC = () => {
             setActiveTab('vocabulary');
             window.location.hash = '#vocabulary';
           }}
+          aria-current={activeTab === 'vocabulary' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'vocabulary'
               ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
@@ -618,6 +618,7 @@ export const App: React.FC = () => {
             setActiveTab('analytics');
             window.location.hash = '#analytics';
           }}
+          aria-current={activeTab === 'analytics' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'analytics'
               ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
@@ -633,6 +634,7 @@ export const App: React.FC = () => {
             setActiveTab('settings');
             window.location.hash = '#settings';
           }}
+          aria-current={activeTab === 'settings' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'settings'
               ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
@@ -648,6 +650,7 @@ export const App: React.FC = () => {
             setActiveTab('profile');
             window.location.hash = '#profile';
           }}
+          aria-current={activeTab === 'profile' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
             activeTab === 'profile'
               ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'

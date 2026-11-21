@@ -138,7 +138,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
   const handleLoadClassics = async () => {
     try {
       setIsSeeding(true);
-      await seedClassicLibrary();
+      await seedClassicLibrary(userId);
     } finally {
       setIsSeeding(false);
     }
@@ -387,10 +387,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     shelfRows.push(row);
   }
 
-  // Ensure minimum of 4 shelves rendered so the bookcase is always full
-  while (shelfRows.length < 4) {
+  while (shelfRows.length < (sortedBooks.length === 0 ? 0 : 2)) {
     shelfRows.push(new Array(columns).fill(null));
   }
+
+  const resumeBook = books.reduce<LocalBookRecord | undefined>((latest, book) =>
+    book.readingStatus === 'reading' && book.lastReadAt &&
+      (!latest?.lastReadAt || book.lastReadAt > latest.lastReadAt) ? book : latest,
+  undefined);
 
   // Label for active collection
   const collectionLabels = {
@@ -404,7 +408,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     <div
       ref={containerRef}
       aria-label="Library Bookshelf"
-      className="relative min-h-screen w-full ibooks-bookshelf-container flex flex-col justify-start select-none pb-24"
+      className="relative min-h-screen w-full dogear-library ibooks-bookshelf-container flex flex-col justify-start select-none pb-24"
     >
       {/* Vertical Wood Stile Pillars (Cabinet Uprights) */}
       <div className="ibooks-stile-left" />
@@ -419,7 +423,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             onClick={handleLoadClassics}
             disabled={isSeeding}
             className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-            title="Load classic books from screenshot"
+            title="Load sample books"
           >
             <BookOpen className="w-3.5 h-3.5 text-stone-800" />
             <span className="hidden lg:inline">{isSeeding ? 'Loading...' : 'Classics'}</span>
@@ -537,13 +541,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
           </div>
         </div>
 
-        {/* Center: Embossed Letterpress Title (visible on >= sm screens to prevent mobile header crowding) */}
-        <div className="hidden sm:block flex-1 text-center min-w-0 px-1 pointer-events-none">
-          <h1 className="ibooks-title text-base sm:text-xl md:text-2xl font-bold tracking-tight truncate">
-            {collectionLabels[statusFilter]}
-          </h1>
-        </div>
-
         {/* Right Side: View Switcher, Search, Import & Edit */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 z-10">
           {/* Search Toggle */}
@@ -645,6 +642,19 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         </div>
       </header>
 
+      <section className="dogear-library-heading">
+        <div>
+          <h1>{statusFilter === 'all' ? 'My library' : collectionLabels[statusFilter]}</h1>
+          <p>{sortedBooks.length} {sortedBooks.length === 1 ? 'book' : 'books'}</p>
+        </div>
+        {resumeBook && statusFilter === 'all' && !searchQuery && (
+          <button type="button" className="dogear-resume" onClick={() => onOpenBook(resumeBook.id)}>
+            <span><small>Continue reading</small><strong>{resumeBook.metadataOverrides.title || resumeBook.title}</strong></span>
+            <BookOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
+          </button>
+        )}
+      </section>
+
       {/* Import Dropzone Drawer */}
       {showImport && (
         <div className="px-4 sm:px-6 py-4 max-w-4xl mx-auto w-full animate-modal">
@@ -675,6 +685,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         </div>
       )}
 
+      {sortedBooks.length === 0 && (
+        <section className="dogear-empty-shelf">
+          <BookOpen size={24} aria-hidden="true" />
+          <h2>{books.length ? 'No matching books' : 'Your shelf is empty'}</h2>
+          {books.length === 0 && (
+            <>
+              <p>Import a DRM-free EPUB to start reading.</p>
+              <div>
+                <button type="button" className="ibooks-btn" onClick={() => setShowImport(true)}>Import a book</button>
+                <button type="button" className="ibooks-btn" onClick={handleLoadClassics} disabled={isSeeding}>
+                  {isSeeding ? 'Loading…' : 'Load sample books'}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       {/* Main Content: Bookshelf Grid OR Parchment List */}
       <div className="flex-1 w-full">
         {isGridView ? (
@@ -683,10 +711,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             {shelfRows.map((row, rowIndex) => (
               <div
                 key={`shelf-row-${rowIndex}`}
-                className="relative w-full flex flex-col justify-end pt-8 pb-0"
+                className="dogear-shelf-row relative w-full flex flex-col justify-end pt-5 pb-0"
               >
                 {/* Row of Books standing on the shelf plane */}
-                <div className="flex items-end justify-around px-4 sm:px-10 z-10 min-h-[185px] sm:min-h-[225px] md:min-h-[255px]">
+                <div className="dogear-shelf-books z-10">
                   {row.map((book, bookIdx) => {
                     const overallIndex = rowIndex * columns + bookIdx;
                     return book ? (
@@ -706,34 +734,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       /* Empty slot placeholder keeps book alignment even across rows */
                       <div
                         key={`empty-${bookIdx}`}
-                        className="w-28 sm:w-34 md:w-38 lg:w-42 invisible select-none pointer-events-none"
+                        className="invisible select-none pointer-events-none"
                       />
                     );
                   })}
                 </div>
-
-                {/* Empty State Brass Plaque on the 2nd shelf if no books exist */}
-                {sortedBooks.length === 0 && rowIndex === 1 && (
-                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 flex justify-center px-4 pointer-events-auto">
-                    <div className="ibooks-brass-plate rounded-xl p-5 sm:p-6 text-center max-w-sm shadow-2xl border border-[#63430c]">
-                      <BookOpen className="w-8 h-8 text-[#54350c] mx-auto mb-2 drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]" />
-                      <h3 className="font-serif font-bold text-sm sm:text-base text-[#2b1704]">
-                        Your library is empty
-                      </h3>
-                      <p className="text-xs text-[#4d2f09] mt-1 mb-4 leading-relaxed font-sans">
-                        Drag & drop an EPUB file to begin reading, or populate your shelf with our starter collection.
-                      </p>
-                      <button
-                        onClick={handleLoadClassics}
-                        disabled={isSeeding}
-                        className="ibooks-btn px-4 py-2 rounded-lg text-xs font-semibold shadow-md flex items-center gap-1.5 mx-auto cursor-pointer"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 text-[#2d2d33]" />
-                        <span>{isSeeding ? 'Loading Books...' : 'Load Classic Collection'}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
 
                 {/* 3D Shelf Surface Floor (where books stand) */}
                 <div className="ibooks-shelf-surface" />

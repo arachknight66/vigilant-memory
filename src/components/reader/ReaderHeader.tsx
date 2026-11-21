@@ -27,7 +27,8 @@ export const ReaderHeader: React.FC<ReaderHeaderProps> = ({
 }) => {
   return (
     <header
-      className={`fixed top-0 inset-x-0 h-[calc(3.5rem+env(safe-area-inset-top,0px))] bg-stone-50/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-2 sm:px-4 flex items-center justify-between z-30 pt-[env(safe-area-inset-top,0px)] transition-transform duration-200 ${
+      inert={!isChromeVisible}
+      className={`dogear-reader-header fixed top-0 inset-x-0 h-[calc(3.5rem+env(safe-area-inset-top,0px))] bg-stone-50/95 dark:bg-stone-900/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 px-2 sm:px-4 flex items-center justify-between z-30 pt-[env(safe-area-inset-top,0px)] transition-transform duration-200 ${
         isChromeVisible ? 'translate-y-0 shadow-md' : '-translate-y-full'
       }`}
       style={{ transitionTimingFunction: 'var(--ease-out)' }}
@@ -36,6 +37,7 @@ export const ReaderHeader: React.FC<ReaderHeaderProps> = ({
         <button
           onClick={onBackToLibrary}
           title="Back to Library (Esc)"
+          aria-label="Back to Library"
           className="p-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-200/60 dark:hover:bg-stone-800/60 rounded-xl transition active:scale-[0.94] press-feedback"
         >
           <ArrowLeft className="w-5 h-5" />

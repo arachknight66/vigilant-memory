@@ -7,6 +7,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
     { name: 'mobile-chromium', use: devices['Pixel 7'] },
+    { name: 'webkit', use: devices['iPhone 13'] },
+    { name: 'offline-resources', use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' } },
   ],
   webServer: {
     command: 'python3 -m http.server 4173 --bind 127.0.0.1 --directory out',

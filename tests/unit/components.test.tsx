@@ -22,7 +22,7 @@ describe('React View Component Smoke Tests', () => {
   it('renders LibraryView with empty state', () => {
     const html = renderToString(<LibraryView onOpenBook={() => {}} />);
     expect(html).toContain('Library');
-    expect(html).toContain('Your library is empty');
+    expect(html).toContain('Your shelf is empty');
   });
 
   it('renders VocabularyView with empty deck', () => {

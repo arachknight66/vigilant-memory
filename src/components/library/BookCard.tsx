@@ -155,10 +155,10 @@ export const BookCard: React.FC<BookCardProps> = ({
         )}
 
         {/* Cloud Badge (Synced / Stored) */}
-        {book.userId !== 'local' && (
+        {book.cloudSyncStatus === 'synced' && book.epubStoragePath && (
           <div
             className="absolute top-1.5 left-2 z-10 text-white/80 drop-shadow-md"
-            title="iCloud Synced"
+            title="Synced to Dogear"
           >
             <Cloud className="w-3.5 h-3.5 stroke-[2]" />
           </div>

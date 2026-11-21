@@ -129,7 +129,7 @@ const CLASSIC_BOOKS: ClassicDef[] = [
   },
 ];
 
-export async function seedClassicLibrary(): Promise<number> {
+export async function seedClassicLibrary(userId = 'local'): Promise<number> {
   const now = new Date().toISOString();
   const hlc = getDefaultHlc().now();
   let count = 0;
@@ -212,7 +212,7 @@ ${chap.content}
 
     const bookRecord: LocalBookRecord = {
       id: bookId,
-      userId: 'local',
+      userId,
       fileHash: `hash-${bookId}`,
       fileSize: 1024 * 32,
       opfIdentifier: `urn:classic:${bookId}`,

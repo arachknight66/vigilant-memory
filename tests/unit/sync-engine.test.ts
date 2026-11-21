@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { ReadingStateRepository } from '../../src/db/repositories/ReadingStateRepository';
 import { db } from '../../src/db/database';
 import { syncEngine } from '../../src/sync/sync-engine';
 import * as supabaseClientModule from '../../src/sync/supabase-client';
@@ -13,6 +14,77 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
     await db.pending_uploads.clear();
     await db.sync_outbox.clear();
     await db.sync_cursors.clear();
+  });
+
+  it('syncs once per five minutes online and immediately on reconnect', async () => {
+    vi.useFakeTimers();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const sync = vi.spyOn(syncEngine, 'runFullSync').mockResolvedValue({ success: true });
+    const dispose = syncEngine.init();
+    try {
+      await vi.advanceTimersByTimeAsync(299_999);
+      expect(sync).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sync).toHaveBeenCalledTimes(1);
+      online.mockReturnValue(false);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(sync).toHaveBeenCalledTimes(1);
+      online.mockReturnValue(true);
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sync).toHaveBeenCalledTimes(2);
+    } finally {
+      dispose();
+      sync.mockRestore();
+      online.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a newer reading position queued until it is acknowledged', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const position = {
+      userId, bookId, deviceId: 'test-device', deviceName: 'Test browser',
+      anchor: { cfi: '', spineIndex: 0, startCharOffset: 10, endCharOffset: 15, quote: { exact: 'words', prefix: '', suffix: '' } },
+      globalLocation: 1, progressPercentage: 10, chapterTitle: 'Chapter One',
+    };
+    const upsert = vi.fn().mockImplementationOnce(async () => {
+      await ReadingStateRepository.savePosition({ ...position, globalLocation: 2 });
+      return { error: null };
+    }).mockResolvedValue({ error: null });
+    const client = vi.spyOn(supabaseClientModule, 'getSupabaseClient').mockReturnValue({
+      auth: { getSession: async () => ({ data: { session: { user: { id: userId } } } }) },
+      from: () => ({ upsert }),
+    } as never);
+    const upload = vi.spyOn(syncEngine, 'uploadPendingBinaries').mockResolvedValue(null);
+    const pull = vi.spyOn(syncEngine, 'pullDeltaChanges').mockResolvedValue();
+    const dispose = syncEngine.init();
+    const outbox = db.sync_outbox.where('[entityType+entityId]')
+      .equals(['device_reading_states', `${userId}:${bookId}:${position.deviceId}`]);
+    try {
+      await ReadingStateRepository.savePosition(position);
+      expect(await db.device_reading_states.get([userId, bookId, position.deviceId])).toMatchObject({ globalLocation: 1 });
+      expect(await outbox.count()).toBe(1);
+      expect((await syncEngine.runFullSync()).success).toBe(false);
+      expect(upsert).not.toHaveBeenCalled();
+
+      online.mockReturnValue(true);
+      window.dispatchEvent(new Event('online'));
+      await vi.waitFor(() => expect(pull).toHaveBeenCalledTimes(1));
+      expect(upsert.mock.calls[0][0][0]).toMatchObject({ global_location: 1 });
+      expect(await outbox.count()).toBe(1);
+
+      expect((await syncEngine.runFullSync()).success).toBe(true);
+      expect(upsert.mock.calls[1][0][0]).toMatchObject({ global_location: 2 });
+      expect(await outbox.count()).toBe(0);
+    } finally {
+      dispose();
+      pull.mockRestore();
+      upload.mockRestore();
+      client.mockRestore();
+      online.mockRestore();
+      await db.device_reading_states.delete([userId, bookId, position.deviceId]);
+    }
   });
 
   it('uploads pending EPUB binaries and cover thumbnails to Supabase Storage', async () => {

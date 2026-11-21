@@ -75,7 +75,7 @@ sequenceDiagram
 The Sync Engine runs only when `authStore.userId !== 'local'` and `navigator.onLine === true`:
 1. **Immediate Debounced Push (`1,500ms`)**: Triggered whenever `sync_outbox` receives a new write.
 2. **Immediate Flush on Lifecycle Exit**: Triggered on `document.visibilitychange === 'hidden'` or reader close.
-3. **Reconnect & App Foreground Pull**: Triggered on `window.addEventListener('online')`, app startup, and `visibilitychange === 'visible'`.
+3. **Periodic Sync, Reconnect & Foreground**: An open app syncs every five minutes while online, and also syncs when it reconnects, starts, or returns to the foreground. Offline writes stay in IndexedDB and the outbox until acknowledged.
 4. **Supabase Realtime Subscription (Optional Fast-Path)**: Subscribes to `postgres_changes` filtered by `user_id=eq.{userId}` while a book is open to trigger an immediate delta pull.
 
 ### 4.2 Phase 1: Outbox Push (`sync_push_batch`)

@@ -35,6 +35,8 @@ export interface SyncState {
 
 type SyncStateListener = (state: SyncState) => void;
 
+const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function ensureValidUuid(id: string): string {
@@ -46,8 +48,8 @@ function ensureValidUuid(id: string): string {
 export class SyncEngine {
   private static instance: SyncEngine | null = null;
   private isSyncing = false;
-  private syncTimer: any = null;
-  private debounceTimer: any = null;
+  private syncTimer: ReturnType<typeof setInterval> | null = null;
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private state: SyncState = {
     isSyncing: false,
     lastSyncAt: null,
@@ -84,40 +86,41 @@ export class SyncEngine {
     this.listeners.forEach((l) => l(this.getSyncState()));
   }
 
-  /**
-   * Initializes event listeners (online/offline, visibility, interval, auth).
-   */
-  public init(): void {
-    if (this.initialized || typeof window === 'undefined') return;
+  /** Attach browser sync triggers for the lifetime of the app. */
+  public init(): () => void {
+    if (this.initialized || typeof window === 'undefined') return () => {};
     this.initialized = true;
 
-    // Online reconnect
-    window.addEventListener('online', () => {
-      this.scheduleDebouncedSync(500);
-    });
+    const reconnect = () => this.scheduleDebouncedSync(0);
+    const foreground = () => {
+      if (document.visibilityState === 'visible') this.scheduleDebouncedSync(1000);
+    };
 
-    // Page visibility changes
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        this.scheduleDebouncedSync(1000);
-      }
-    });
+    window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', foreground);
+    this.startPeriodicSync();
 
-    // Start 60s periodic polling
-    this.startPeriodicSync(60000);
+    return () => {
+      window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', foreground);
+      this.stopPeriodicSync();
+      if (this.debounceTimer !== null) clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+      this.initialized = false;
+    };
   }
 
-  public startPeriodicSync(intervalMs = 60000): void {
-    if (this.syncTimer) clearInterval(this.syncTimer);
+  public startPeriodicSync(intervalMs = SYNC_INTERVAL_MS): void {
+    this.stopPeriodicSync();
     this.syncTimer = setInterval(() => {
       if (typeof navigator !== 'undefined' && navigator.onLine) {
-        this.runFullSync().catch(() => {});
+        void this.runFullSync().catch(() => {});
       }
     }, intervalMs);
   }
 
   public stopPeriodicSync(): void {
-    if (this.syncTimer) {
+    if (this.syncTimer !== null) {
       clearInterval(this.syncTimer);
       this.syncTimer = null;
     }
@@ -127,8 +130,10 @@ export class SyncEngine {
    * Schedules a debounced sync pass (useful when multiple writes occur in quick succession).
    */
   public scheduleDebouncedSync(delayMs = 1500): void {
-    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    if (this.debounceTimer !== null) clearTimeout(this.debounceTimer);
     this.debounceTimer = setTimeout(() => {
+      this.debounceTimer = null;
       this.runFullSync().catch(() => {});
     }, delayMs);
   }
@@ -137,33 +142,27 @@ export class SyncEngine {
    * Primary entry point: Runs complete synchronization cycle.
    */
   public async runFullSync(): Promise<{ success: boolean; error?: string }> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return { success: false, error: 'Device is offline' };
+    }
+
     if (this.isSyncing) {
       this.syncRequested = true;
       return { success: true };
     }
 
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return { success: false, error: 'Device is offline' };
-    }
-
     const supabase = getSupabaseClient();
-    if (!supabase) {
-      return { success: false, error: 'Supabase client not configured' };
-    }
+    if (!supabase) return { success: false, error: 'Supabase client not configured' };
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const user = session?.user;
-    if (!user) {
-      return { success: false, error: 'User is not authenticated' };
-    }
-
-    const userId = user.id;
     this.isSyncing = true;
-    this.updateState({ isSyncing: true, lastError: null, statusMessage: 'Connecting to Cloud...' });
-
     try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      if (!session?.user) return { success: false, error: 'User is not authenticated' };
+
+      const userId = session.user.id;
+      this.updateState({ isSyncing: true, lastError: null, statusMessage: 'Connecting to Cloud...' });
+
       // 1. Upload Pending EPUB Binaries & Cover Thumbnails
       this.updateState({ statusMessage: 'Uploading book files to Cloud Storage...' });
       const uploadError = await this.uploadPendingBinaries(userId);
@@ -578,10 +577,17 @@ export class SyncEngine {
     }
 
     const accepted = new Set(successfulSeqs);
-    const drained = Array.from(grouped.values())
+    const acknowledged = Array.from(grouped.values())
       .filter(([item]) => item.seq !== undefined && accepted.has(item.seq))
-      .flatMap((entries) => entries.flatMap((item) => item.seq === undefined ? [] : [item.seq]));
-    if (drained.length > 0) await db.sync_outbox.bulkDelete(drained);
+      .flat();
+    if (acknowledged.length) {
+      await db.transaction('rw', db.sync_outbox, async () => {
+        const seqs = acknowledged.map((item) => item.seq!);
+        const current = await db.sync_outbox.bulkGet(seqs);
+        const drained = seqs.filter((_, index) => current[index]?.hlc === acknowledged[index].hlc);
+        await db.sync_outbox.bulkDelete(drained);
+      });
+    }
     if (failedTables.length) throw new Error(`Could not sync ${failedTables.join(', ')}. Try again.`);
   }
 

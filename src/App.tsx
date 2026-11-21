@@ -70,9 +70,7 @@ export const App: React.FC = () => {
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(authUser?.id), [authUser?.id]);
 
   // Initialize sync engine & background listeners
-  useEffect(() => {
-    syncEngine.init();
-  }, []);
+  useEffect(() => syncEngine.init(), []);
 
   // Check Supabase authentication session
   useEffect(() => {

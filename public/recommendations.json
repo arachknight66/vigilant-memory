@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "title": "The Great Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "epub": "/recommendations/the-great-gatsby.epub",
+    "sha256": "532b72db1666abe609793b626f06ac84b2f33200138b8dd9882dbe0244307c3f",
+    "cover": "/recommendations/the-great-gatsby.jpg"
+  },
+  {
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoevsky",
+    "epub": "/recommendations/crime-and-punishment.epub",
+    "sha256": "7a0d381fa51c5beb156b5abff0193c61ddcd040141e9f25ece5c1482afdbc7fe",
+    "cover": "/recommendations/crime-and-punishment.jpg"
+  },
+  {
+    "title": "Journey to the Center of the Earth",
+    "author": "Jules Verne",
+    "epub": "/recommendations/journey-to-the-center-of-the-earth.epub",
+    "sha256": "11409cea689636a95471b81ae479eb8646cdfc40c540f9157289f981aeade4ae",
+    "cover": "/recommendations/journey-to-the-center-of-the-earth.jpg"
+  }
+]

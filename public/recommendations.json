@@ -19,5 +19,12 @@
     "epub": "/recommendations/journey-to-the-center-of-the-earth.epub",
     "sha256": "11409cea689636a95471b81ae479eb8646cdfc40c540f9157289f981aeade4ae",
     "cover": "/recommendations/journey-to-the-center-of-the-earth.jpg"
+  },
+  {
+    "title": "Nineteen Eighty-Four",
+    "author": "George Orwell",
+    "epub": "/recommendations/nineteen-eighty-four.epub",
+    "sha256": "98348a613513a26079ef9578da77c9d8ecaa26f3f6bfb4a528e2bfd8770d5119",
+    "cover": "/recommendations/nineteen-eighty-four.jpg"
   }
 ]

@@ -20,7 +20,7 @@ export const ErrorBoundaryPage: React.FC<ErrorBoundaryPageProps> = ({ error, onR
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `vigilant_emergency_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `dogear_emergency_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setBackupSuccess(true);

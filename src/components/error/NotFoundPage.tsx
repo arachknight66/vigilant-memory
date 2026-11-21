@@ -59,7 +59,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({
 
         {/* Quiet Footnote */}
         <div className="pt-4 border-t border-stone-200/60 dark:border-stone-800/60 text-[11px] text-stone-400">
-          Vigilant Memory · Offline-First EPUB Reading Instrument
+          Dogear · Offline-First EPUB Reading Instrument
         </div>
       </div>
     </div>

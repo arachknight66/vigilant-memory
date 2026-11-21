@@ -50,7 +50,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vigilant_memory_anki_deck_${new Date().toISOString().slice(0, 10)}.tsv`;
+    a.download = `dogear_anki_deck_${new Date().toISOString().slice(0, 10)}.tsv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -61,7 +61,7 @@ export const VocabularyView: React.FC<VocabularyViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vigilant_memory_vocabulary_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `dogear_vocabulary_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

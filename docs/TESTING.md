@@ -2,7 +2,7 @@
 
 ## 1. Testing Philosophy & Verification Pyramid
 
-Because **Vigilant Memory** implements a custom EPUB rendering engine (`ADR-001`), a custom Dual-Anchor CFI engine (`ADR-004`), and an offline-first Outbox + HLC synchronization protocol (`ADR-008`), automated deterministic verification is mandatory across three layers:
+Because **Dogear** implements a custom EPUB rendering engine (`ADR-001`), a custom Dual-Anchor CFI engine (`ADR-004`), and an offline-first Outbox + HLC synchronization protocol (`ADR-008`), automated deterministic verification is mandatory across three layers:
 
 ```mermaid
 flowchart TB

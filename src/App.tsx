@@ -88,8 +88,8 @@ export const App: React.FC = () => {
         setOpeningBook(null);
         // Exit reader & library when signed out
         setActiveBookId(null);
-        const currentHash = window.location.hash.toLowerCase();
-        if (currentHash !== '#landing' && currentHash !== '#welcome' && currentHash !== '#home') {
+        // Initial anonymous sessions still need to honor direct links.
+        if (event === 'SIGNED_OUT') {
           setCurrentView('landing');
           window.location.hash = '#landing';
         }
@@ -183,6 +183,10 @@ export const App: React.FC = () => {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [authInitialized, authUser]);
+
+  useEffect(() => {
+    if (currentView !== 'landing') window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [currentView]);
 
   // Sync theme with document element
   useEffect(() => {
@@ -324,14 +328,6 @@ export const App: React.FC = () => {
     return (
       <LandingPage
         isAuthenticated={!!authUser}
-        onEnterApp={() => {
-          if (authUser) {
-            navigateTo('app');
-          } else {
-            navigateTo('auth', false);
-          }
-        }}
-        onOpenAuth={(isUp) => navigateTo('auth', isUp)}
         onSignOut={handleSignOut}
       />
     );
@@ -393,7 +389,7 @@ export const App: React.FC = () => {
             </div>
             <div>
               <h2 className="ibooks-title font-serif font-bold text-base tracking-tight text-amber-100">
-                Vigilant Memory
+                Dogear
               </h2>
               <p className="text-[10px] text-amber-300/70 font-serif">Classic EPUB Instrument</p>
             </div>

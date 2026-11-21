@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import '../index.css';
 
 export const metadata: Metadata = {
-  title: 'Vigilant Memory — Personal EPUB Reader',
+  title: 'Dogear — Personal EPUB Reader',
   description: 'Personal offline-first EPUB reading app with cross-device sync.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Vigilant',
+    title: 'Dogear',
   },
   icons: {
     icon: '/icons/icon.svg',

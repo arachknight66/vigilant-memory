@@ -2,7 +2,7 @@
 
 ## 1. Design Philosophy & Visual Direction
 
-**Vigilant Memory** is designed as a tactile, distraction-free reading instrument inspired by physical print typography, e-ink ergonomics, and high-craft editorial interfaces.
+**Dogear** is designed as a tactile, distraction-free reading instrument inspired by physical print typography, e-ink ergonomics, and high-craft editorial interfaces.
 
 1. **Zero Chrome During Reading**: While actively reading, 95%+ of the viewport is dedicated to the book text. Top and bottom reader bars auto-hide upon page turn and reappear only on center-zone tap/click, top/bottom edge hover, or keyboard shortcut (`Escape` / `M`).
 2. **Synchronized Surface & Reader Themes (`ADR-012`)**:

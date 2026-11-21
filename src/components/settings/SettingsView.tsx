@@ -104,7 +104,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, userId = 
 
       {/* About & Specs */}
       <div className="p-4 bg-stone-100/40 dark:bg-stone-900/40 border border-stone-200/60 dark:border-stone-800/60 rounded-2xl text-[11px] text-stone-500 dark:text-stone-400 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <span>Vigilant Memory v0.1.0 • Offline-First Personal EPUB Reader</span>
+        <span>Dogear v0.1.0 • Offline-First Personal EPUB Reader</span>
         <span>Zero tracking • 100% Client-Side Engine</span>
       </div>
     </div>

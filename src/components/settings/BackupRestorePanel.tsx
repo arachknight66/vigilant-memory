@@ -18,7 +18,7 @@ export const BackupRestorePanel: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `vigilant_memory_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `dogear_backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setMessage({ text: 'Metadata snapshot exported successfully!' });
@@ -38,7 +38,7 @@ export const BackupRestorePanel: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `vigilant_memory_full_archive_${new Date().toISOString().slice(0, 10)}.zip`;
+      a.download = `dogear_full_archive_${new Date().toISOString().slice(0, 10)}.zip`;
       a.click();
       URL.revokeObjectURL(url);
       setMessage({ text: 'Full library archive exported successfully!' });

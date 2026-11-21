@@ -189,14 +189,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vigilant-memory-backup-${formatLocalDateYYYYMMDD()}.json`;
+    a.download = `dogear_backup-${formatLocalDateYYYYMMDD()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   // Export annotations as clean Markdown
   const handleExportNotesMarkdown = () => {
-    let md = `# Vigilant Memory — Annotated Quotations & Marginalia\n\n`;
+    let md = `# Dogear — Annotated Quotations & Marginalia\n\n`;
     md += `*Exported on ${new Date().toLocaleDateString()} for ${authUser?.email || readerName}*\n\n---\n\n`;
 
     const groupedByBook: Record<string, typeof annotations> = {};

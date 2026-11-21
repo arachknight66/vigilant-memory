@@ -1,6 +1,6 @@
 # Architectural Decision Records (`docs/DECISIONS.md`)
 
-This document records the 14 foundational Architectural Decision Records (ADRs) established during the architectural interrogation for **Vigilant Memory**, an offline-first, cross-device EPUB Progressive Web Application (PWA). Every decision in this document is binding across all system specifications (`PRD.md`, `ARCHITECTURE.md`, `DATABASE.md`, `SYNC_PROTOCOL.md`, `SECURITY.md`, `UX_SPEC.md`, `TESTING.md`, `ROADMAP.md`, and `IMPLEMENTATION.md`).
+This document records the 14 foundational Architectural Decision Records (ADRs) established during the architectural interrogation for **Dogear**, an offline-first, cross-device EPUB Progressive Web Application (PWA). Every decision in this document is binding across all system specifications (`PRD.md`, `ARCHITECTURE.md`, `DATABASE.md`, `SYNC_PROTOCOL.md`, `SECURITY.md`, `UX_SPEC.md`, `TESTING.md`, `ROADMAP.md`, and `IMPLEMENTATION.md`).
 
 ---
 

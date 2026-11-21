@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary & Product Vision
 
-**Vigilant Memory** is a personal, offline-first, cross-device EPUB Progressive Web Application (PWA) engineered to deliver the reliability and reading comfort of a dedicated e-reader (such as an Amazon Kindle or Kobo) inside a modern browser and installable desktop/mobile PWA—without proprietary ecosystem lock-in, mandatory cloud accounts, or telemetry bloat.
+**Dogear** is a personal, offline-first, cross-device EPUB Progressive Web Application (PWA) engineered to deliver the reliability and reading comfort of a dedicated e-reader (such as an Amazon Kindle or Kobo) inside a modern browser and installable desktop/mobile PWA—without proprietary ecosystem lock-in, mandatory cloud accounts, or telemetry bloat.
 
 ### 1.1 Core Value Proposition
 1. **True Offline-First Sovereignty**: Works 100% offline from the very first launch in Local Guest Mode (`userId = 'local'`). Every imported book, reading position, highlight, note, bookmark, search index, vocabulary card, and analytics session lives locally in IndexedDB first.

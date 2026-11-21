@@ -80,8 +80,8 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: 'auto',
       manifest: {
-        name: 'Vigilant Memory — Personal EPUB Reader',
-        short_name: 'VigilantReader',
+        name: 'Dogear',
+        short_name: 'Dogear',
         description: 'Offline-first personal EPUB reader with cross-device Whispersync',
         theme_color: '#F4ECD8',
         background_color: '#F4ECD8',

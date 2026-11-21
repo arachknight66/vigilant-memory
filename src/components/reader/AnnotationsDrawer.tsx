@@ -31,7 +31,7 @@ export const AnnotationsDrawer: React.FC<AnnotationsDrawerProps> = ({
 
   const exportMarkdown = () => {
     let md = `# Annotations & Highlights: ${bookTitle}\n\n`;
-    md += `*Exported on ${new Date().toLocaleDateString()} from Vigilant Memory*\n\n---\n\n`;
+    md += `*Exported on ${new Date().toLocaleDateString()} from Dogear*\n\n---\n\n`;
 
     for (const a of activeAnnotations) {
       md += `### ${a.chapterTitle || 'Chapter'} (Loc ${a.globalLocation})\n`;

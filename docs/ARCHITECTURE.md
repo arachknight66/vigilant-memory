@@ -2,7 +2,7 @@
 
 ## 1. High-Level Architectural Overview
 
-**Vigilant Memory** follows a **Local-First, Worker-Offloaded, Event-Outbox Synchronized PWA Architecture**. The browser's IndexedDB database (managed via **Dexie.js**) is the primary operational database at all times. Supabase (Auth, PostgreSQL, and Storage) serves strictly as an asynchronous replication and multi-device convergence layer.
+**Dogear** follows a **Local-First, Worker-Offloaded, Event-Outbox Synchronized PWA Architecture**. The browser's IndexedDB database (managed via **Dexie.js**) is the primary operational database at all times. Supabase (Auth, PostgreSQL, and Storage) serves strictly as an asynchronous replication and multi-device convergence layer.
 
 ```mermaid
 flowchart TB

@@ -48,20 +48,20 @@ describe('React View Component Smoke Tests', () => {
 
   it('renders LandingPage with reading desk, authentic tenets, and bookshelf preview', () => {
     const html = renderToString(
-      <LandingPage onEnterApp={() => {}} onOpenAuth={() => {}} />
+      <LandingPage />
     );
-    expect(html).toContain('Vigilant Memory');
-    expect(html).toContain('Pencil in the Margins');
-    expect(html).toContain('The Bookmark Ribbon');
-    expect(html).toContain('Your Private Study');
-    expect(html).toContain('The Personal Bookshelf');
+    expect(html).toContain('Dogear');
+    expect(html).toContain('Mark a passage');
+    expect(html).toContain('Pick up where you left off');
+    expect(html).toContain('Read offline');
+    expect(html).toContain('Sample bookshelf');
   });
 
   it('renders AuthPage with Sign In and Create Account options', () => {
     const html = renderToString(
       <AuthPage onSuccess={() => {}} onCancel={() => {}} />
     );
-    expect(html).toContain('Sign In to Vigilant Memory');
+    expect(html).toContain('Sign In to Dogear');
     expect(html).toContain('Email Address');
     expect(html).toContain('Password');
     expect(html).toContain('Return to Landing Page');

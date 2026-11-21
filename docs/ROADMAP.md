@@ -2,7 +2,7 @@
 
 ## 1. Milestone Dependency Graph
 
-The implementation of **Vigilant Memory** is structured into **6 sequential, independently verifiable milestones** (`M1` through `M6`). No downstream UI or cloud feature is built before its underlying deterministic engine, storage contract, and golden-corpus tests are passing (`ADR-014`).
+The implementation of **Dogear** is structured into **6 sequential, independently verifiable milestones** (`M1` through `M6`). No downstream UI or cloud feature is built before its underlying deterministic engine, storage contract, and golden-corpus tests are passing (`ADR-014`).
 
 ```mermaid
 flowchart TD

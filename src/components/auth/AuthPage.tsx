@@ -169,7 +169,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <BookOpen className="w-6 h-6" />
           </div>
           <h2 className="text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            {isSignUp ? 'Create Cloud Account' : 'Sign In to Vigilant Memory'}
+            {isSignUp ? 'Create Cloud Account' : 'Sign In to Dogear'}
           </h2>
           <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed">
             {isSignUp

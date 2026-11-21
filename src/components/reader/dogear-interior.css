@@ -219,3 +219,22 @@
   .dogear-interior .dogear-sound-switch span,
   .dogear-reader :is(.dogear-reader-header, .dogear-reader-controls) { transition: none; }
 }
+
+.dogear-import-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid #a78860;
+  border-radius: 1rem;
+  background: #f7eedb;
+  color: #372619;
+  box-shadow: 0 16px 50px #1f140e70;
+  overscroll-behavior: contain;
+}
+
+.dogear-import-dialog::backdrop {
+  background: #21160fb8;
+}

@@ -91,6 +91,23 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
   await expect(soundSwitch).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-paper-sounds', '1');
   await page.goto('/#library');
+  const shelf = page.locator('.dogear-shelf-row').first();
+  await expect(shelf).toBeVisible();
+  const shelfPosition = (await shelf.boundingBox())?.y;
+  const importButton = page.getByRole('button', { name: 'Import EPUB' });
+  await importButton.click();
+  const importDialog = page.getByRole('dialog', { name: 'Add a book' });
+  await expect(importDialog.getByRole('button', { name: 'Choose EPUB' })).toBeVisible();
+  expect((await shelf.boundingBox())?.y).toBe(shelfPosition);
+  await importDialog.locator('input[type="file"]').setInputFiles({
+    name: 'invalid.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Not an EPUB'),
+  });
+  await expect(importDialog.getByRole('alert')).toContainText('.epub');
+  await page.keyboard.press('Escape');
+  await expect(importDialog).toBeHidden();
+  await expect(importButton).toBeFocused();
   await page.getByRole("img", { name: "Alice's Adventures in Wonderland" }).click();
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
   await page.getByRole('button', { name: 'Retry' }).click();

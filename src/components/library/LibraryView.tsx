@@ -46,6 +46,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
   const [sortOption, setSortOption] = useState<SortOption>('lastRead');
   const [isGridView, setIsGridView] = useState(true);
   const [showImport, setShowImport] = useState(false);
+  const importDialog = useRef<HTMLDialogElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  useEffect(() => {
+    const dialog = importDialog.current;
+    if (!dialog) return;
+    if (showImport && !dialog.open) dialog.showModal();
+    if (!showImport && dialog.open) dialog.close();
+  }, [showImport]);
   const [isEditMode, setIsEditMode] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
@@ -604,6 +613,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             onClick={() => setShowImport(!showImport)}
             className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm cursor-pointer"
             title="Import EPUB"
+            aria-label="Import EPUB"
+            aria-haspopup="dialog"
           >
             <Plus className="w-3.5 h-3.5 text-[#2d2d33]" />
             <span className="hidden lg:inline">Import</span>
@@ -655,35 +666,48 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         )}
       </section>
 
-      {/* Import Dropzone Drawer */}
-      {showImport && (
-        <div className="px-4 sm:px-6 py-4 max-w-4xl mx-auto w-full animate-modal">
-          <div className="ibooks-linen-sheet rounded-2xl p-4 sm:p-5 shadow-2xl">
-            <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-[#8e7f6f]/30">
-              <h3 className="font-serif font-bold text-[#2d241c] text-sm drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
-                Add DRM-Free EPUB to Bookshelf
-              </h3>
+      <dialog
+        ref={importDialog}
+        className="dogear-import-dialog"
+        aria-labelledby="import-heading"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!importing) setShowImport(false);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget && !importing) setShowImport(false);
+        }}
+      >
+        {showImport && (
+          <div className="p-4">
+            <header className="flex items-center justify-between mb-3">
+              <h2 id="import-heading" className="font-serif text-2xl">Add a book</h2>
               <button
+                type="button"
+                aria-label="Close import"
+                className="grid place-items-center min-w-11 min-h-11 rounded-lg enabled:hover:bg-black/5 disabled:opacity-40"
+                disabled={importing}
                 onClick={() => setShowImport(false)}
-                className="text-[#6b5d4f] hover:text-[#2d241c] p-1 rounded-md hover:bg-black/5 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X size={20} aria-hidden="true" />
               </button>
-            </div>
+            </header>
             <ImportDropzone
               userId={userId}
+              onBusyChange={setImporting}
               onImportComplete={() => {
                 setShowImport(false);
                 syncEngine.scheduleDebouncedSync(300);
               }}
               onDuplicateDetected={(data) => {
+                setShowImport(false);
                 setDuplicateData(data);
-                if (data.matchType === "exact_hash") syncEngine.scheduleDebouncedSync(300);
+                if (data.matchType === 'exact_hash') syncEngine.scheduleDebouncedSync(300);
               }}
             />
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
 
       {sortedBooks.length === 0 && (
         <section className="dogear-empty-shelf">

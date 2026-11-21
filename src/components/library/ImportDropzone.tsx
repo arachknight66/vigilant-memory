@@ -5,6 +5,7 @@ import type { ImportWorkerRequest, ImportWorkerResponse } from '../../workers/ep
 
 interface ImportDropzoneProps {
   userId?: string;
+  onBusyChange?: (busy: boolean) => void;
   onImportComplete?: (bookId: string) => void;
   onDuplicateDetected?: (data: {
     matchType: 'exact_hash' | 'fuzzy_metadata';
@@ -18,6 +19,7 @@ interface ImportDropzoneProps {
 export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
   userId = 'local',
   onImportComplete,
+  onBusyChange,
   onDuplicateDetected,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
@@ -27,16 +29,25 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successTitle, setSuccessTitle] = useState<string | null>(null);
 
+  const pending = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleProcessFile = useCallback(
     async (file: File, duplicatePolicy: ImportDuplicatePolicy = 'detect') => {
+      if (pending.current) return;
       if (!file.name.toLowerCase().endsWith('.epub')) {
         setErrorMessage('Please select a valid .epub file.');
         return;
       }
 
+      pending.current = true;
       setImporting(true);
+      onBusyChange?.(true);
+      const finish = () => {
+        pending.current = false;
+        setImporting(false);
+        onBusyChange?.(false);
+      };
       setErrorMessage(null);
       setSuccessTitle(null);
       setStage('Reading file...');
@@ -49,7 +60,7 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
         // Spawn Web Worker from static bundle
         const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
 
-        worker.onmessage = (e: MessageEvent<ImportWorkerResponse>) => {
+        worker.onmessage = async (e: MessageEvent<ImportWorkerResponse>) => {
           const res = e.data;
           if (res.requestId !== requestId) return;
 
@@ -61,23 +72,29 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
             case 'DUPLICATE_DETECTED':
               worker.terminate();
-              setImporting(false);
               if (onDuplicateDetected) {
+                const original = await file.arrayBuffer().catch(() => null);
+                finish();
+                if (!original) {
+                  setErrorMessage('Could not reopen the EPUB. Please choose it again.');
+                  return;
+                }
                 onDuplicateDetected({
                   matchType: res.matchType,
                   existingBookId: res.existingBookId,
                   existingTitle: res.existingTitle,
-                  buffer,
+                  buffer: original,
                   fileName: file.name,
                 });
               } else {
+                finish();
                 setErrorMessage(`Book already exists: "${res.existingTitle}".`);
               }
               break;
 
             case 'IMPORT_SUCCESS':
               worker.terminate();
-              setImporting(false);
+              finish();
               setSuccessTitle(res.title);
               setPercent(100);
               onImportComplete?.(res.bookId);
@@ -89,7 +106,7 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
             case 'IMPORT_ERROR':
               worker.terminate();
-              setImporting(false);
+              finish();
               setErrorMessage(res.message);
               break;
           }
@@ -97,7 +114,7 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
         worker.onerror = (err) => {
           worker.terminate();
-          setImporting(false);
+          finish();
           setErrorMessage(err.message || 'Worker import failed.');
         };
 
@@ -112,11 +129,11 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
         worker.postMessage(req, [buffer]);
       } catch (err: any) {
-        setImporting(false);
+        finish();
         setErrorMessage(err.message || 'Failed to read EPUB file.');
       }
     },
-    [userId, onImportComplete, onDuplicateDetected],
+    [userId, onBusyChange, onImportComplete, onDuplicateDetected],
   );
 
   const getStageLabel = (st: string) => {
@@ -175,13 +192,13 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".epub"
+        accept=".epub,application/epub+zip"
         onChange={handleFileChange}
         className="hidden"
       />
 
       {importing ? (
-        <div className="space-y-3 max-w-xs mx-auto py-2">
+        <div role="status" className="space-y-3 max-w-xs mx-auto py-2">
           <Loader2 className="w-8 h-8 text-[#b45309] animate-spin mx-auto" />
           <div className="space-y-1">
             <p className="text-xs font-semibold text-[#2d241c] font-serif">{stage}</p>
@@ -210,24 +227,24 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
           <div>
             <p className="text-sm font-serif font-bold text-[#2d241c]">
-              Add EPUB to Bookshelf
+              DRM-free EPUB
             </p>
             <p className="text-xs text-[#6b5d4f] mt-0.5">
-              Drag & drop standard EPUB 2 or EPUB 3 books
+              Drop a book here or choose one from your device.
             </p>
           </div>
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="mt-2 px-4 py-2 ibooks-glossy-secondary rounded-xl text-xs font-semibold cursor-pointer shadow-xs inline-block"
+            className="mt-2 min-h-11 px-5 rounded-lg text-sm font-semibold cursor-pointer bg-[#704723] hover:bg-[#583617] text-[#fff7e8]"
           >
-            Browse Files
+            Choose EPUB
           </button>
         </div>
       )}
 
       {errorMessage && (
-        <div className="mt-3 p-2.5 bg-[#fef2f2] border border-[#f87171] rounded-xl text-xs text-[#991b1b] flex items-center justify-center gap-1.5 animate-in fade-in">
+        <div role="alert" className="mt-3 p-2.5 bg-[#fef2f2] border border-[#f87171] rounded-xl text-xs text-[#991b1b] flex items-center justify-center gap-1.5 animate-in fade-in">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>

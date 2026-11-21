@@ -1,20 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import type { TextAnchor, VocabularyItemRecord } from '../../types/domain';
 import { DictionaryLookupService, type LookupResult } from '../../dictionary/lookup-service';
-import { VocabularyRepository } from '../../db/repositories/VocabularyRepository';
-import { Volume2, BookmarkPlus, Check, X, Loader2 } from 'lucide-react';
+import { Volume2, X, Loader2 } from 'lucide-react';
 
 interface DictionaryPopoverProps {
   word: string;
   x: number;
   y: number;
   contextSentence: string;
-  anchor: TextAnchor;
-  bookId: string;
-  bookTitle: string;
-  userId?: string;
   onClose: () => void;
-  onSaved?: (item: VocabularyItemRecord) => void;
 }
 
 export const DictionaryPopover: React.FC<DictionaryPopoverProps> = ({
@@ -22,21 +15,15 @@ export const DictionaryPopover: React.FC<DictionaryPopoverProps> = ({
   x,
   y,
   contextSentence,
-  anchor,
-  bookId,
-  bookTitle,
-  userId = 'local',
   onClose,
-  onSaved,
 }) => {
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<LookupResult | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setResult(null);
 
     DictionaryLookupService.lookup(word)
       .then((res) => {
@@ -58,36 +45,6 @@ export const DictionaryPopover: React.FC<DictionaryPopoverProps> = ({
     if (result?.audioUrl) {
       const audio = new Audio(result.audioUrl);
       audio.play().catch(() => {});
-    }
-  };
-
-  const handleSaveToDeck = async () => {
-    if (!result || isSaved || saving) return;
-    setSaving(true);
-    try {
-      const firstSense = result.senses[0];
-      const firstDef = firstSense?.definitions[0]?.definition || 'No definition available.';
-      const partOfSpeech = firstSense?.partOfSpeech || 'noun';
-
-      const saved = await VocabularyRepository.saveWord({
-        userId,
-        bookId,
-        bookTitle,
-        word,
-        lemma: result.lemma,
-        partOfSpeech,
-        phonetics: result.phonetics,
-        definition: firstDef,
-        contextSentence,
-        anchor,
-      });
-
-      setIsSaved(true);
-      onSaved?.(saved);
-    } catch (err) {
-      console.error('Failed to save word to vocabulary deck:', err);
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -127,6 +84,7 @@ export const DictionaryPopover: React.FC<DictionaryPopoverProps> = ({
 
         <button
           onClick={onClose}
+          aria-label="Close definition"
           className="p-1 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 rounded-lg transition"
         >
           <X className="w-4 h-4" />
@@ -169,64 +127,11 @@ export const DictionaryPopover: React.FC<DictionaryPopoverProps> = ({
 
           <div className="pt-2 flex items-center justify-between">
             <span className="text-[10px] text-stone-400 capitalize">Source: {result.source.replace('_', ' ')}</span>
-            <button
-              onClick={handleSaveToDeck}
-              disabled={isSaved || saving}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition ${
-                isSaved
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 cursor-default'
-                  : 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm'
-              }`}
-            >
-              {isSaved ? (
-                <>
-                  <Check className="w-3.5 h-3.5" /> Saved to Deck
-                </>
-              ) : (
-                <>
-                  <BookmarkPlus className="w-3.5 h-3.5" /> Save to Vocabulary
-                </>
-              )}
-            </button>
           </div>
         </div>
       ) : (
         <div className="py-3 text-center space-y-2">
           <p className="text-xs text-stone-500">No definitions found for "{word}".</p>
-          <div className="flex items-center justify-center pt-1">
-            <button
-              onClick={() => {
-                setSaving(true);
-                VocabularyRepository.saveWord({
-                  userId,
-                  bookId,
-                  bookTitle,
-                  word,
-                  lemma: word.toLowerCase(),
-                  partOfSpeech: 'unknown',
-                  phonetics: null,
-                  definition: 'Saved from reading context.',
-                  contextSentence,
-                  anchor,
-                })
-                  .then((saved) => {
-                    setIsSaved(true);
-                    onSaved?.(saved);
-                  })
-                  .catch(console.error)
-                  .finally(() => setSaving(false));
-              }}
-              disabled={isSaved || saving}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition ${
-                isSaved
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 cursor-default'
-                  : 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
-              }`}
-            >
-              {isSaved ? <Check className="w-3.5 h-3.5" /> : <BookmarkPlus className="w-3.5 h-3.5" />}
-              <span>{isSaved ? 'Saved to Vocabulary' : 'Save Word with Context'}</span>
-            </button>
-          </div>
         </div>
       )}
     </div>

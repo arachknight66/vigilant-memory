@@ -15,7 +15,7 @@ import { sanitizeCss, sanitizeXhtml } from './sanitizer';
 import { deobfuscateFont, inspectEncryption, unzipEpub } from './unpacker';
 import { getDefaultHlc } from '../sync/hlc';
 
-export type ImportDuplicatePolicy = 'detect' | 'replace_existing' | 'import_separate';
+export type ImportDuplicatePolicy = 'detect' | 'exact_only' | 'replace_existing' | 'import_separate';
 
 export interface ImportOptions {
   userId?: string;
@@ -73,7 +73,7 @@ export async function importEpubBuffer(
   if (cacheBookId) await verifyCloudBook();
 
   // 2. Exact duplicate detection (ADR-006, scoped per user)
-  if (!cacheBookId && duplicatePolicy === 'detect') {
+  if (!cacheBookId && (duplicatePolicy === 'detect' || duplicatePolicy === 'exact_only')) {
     const existingExact = await db.books.get(bookId);
     if (existingExact && existingExact.userId === userId && !existingExact.deletedAt) {
       if (userId !== 'local' && !existingExact.epubStoragePath) {

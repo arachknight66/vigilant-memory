@@ -671,10 +671,6 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
           x={dictionaryPopover.x}
           y={dictionaryPopover.y}
           contextSentence={dictionaryPopover.contextSentence}
-          anchor={dictionaryPopover.anchor}
-          bookId={book.id}
-          bookTitle={book.title}
-          userId={book.userId}
           onClose={() => setDictionaryPopover(null)}
         />
       )}

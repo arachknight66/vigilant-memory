@@ -17,6 +17,8 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
   await page.addInitScript(({ userId, backend }) => {
     localStorage.setItem('vigilant_supabase_url', backend);
     localStorage.setItem('vigilant_supabase_anon_key', 'fixture-key');
+    localStorage.setItem(`dogear-setup:${userId}`, 'done');
+    localStorage.setItem('dogear-reading-sounds', 'on');
     localStorage.setItem('sb-vm-test-auth-token', JSON.stringify({
       access_token: 'fixture-token',
       refresh_token: 'fixture-refresh-token',
@@ -76,9 +78,19 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
       });
     }).finally(() => db.close());
   }, { bytes, userId });
+  await page.goto('/#profile');
+  await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
+  await expect(page.getByText('reader@example.test', { exact: true }).last()).toBeVisible();
+  await page.getByRole('button', { name: 'Add your name' }).click();
+  await page.getByLabel('Your name').fill('Maya');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Maya' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Library backups' })).toHaveCount(0);
   await page.goto('/#settings');
-  const soundSwitch = page.getByRole('switch', { name: 'Reading sounds' });
-  await expect(soundSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('heading', { name: 'Library backups' })).toBeVisible();
+  await expect(page.getByText('Connected to Supabase', { exact: true })).toBeHidden();
+  await expect(page.getByRole('switch', { name: 'Reading sounds' })).toHaveCount(0);
   await page.evaluate(() => {
     const original = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
@@ -87,14 +99,11 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
       return original.apply(this, args);
     };
   });
-  await soundSwitch.click();
-  await expect(soundSwitch).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('html')).toHaveAttribute('data-paper-sounds', '1');
   await page.goto('/#library');
   const shelf = page.locator('.dogear-shelf-row').first();
   await expect(shelf).toBeVisible();
   const shelfPosition = (await shelf.boundingBox())?.y;
-  const importButton = page.getByRole('button', { name: 'Import EPUB' });
+  const importButton = page.getByRole('button', { name: 'Add a book', exact: true });
   await importButton.click();
   const importDialog = page.getByRole('dialog', { name: 'Add a book' });
   await expect(importDialog.getByRole('button', { name: 'Choose EPUB' })).toBeVisible();
@@ -150,7 +159,7 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
   expect(firstPassages.length).toBeGreaterThan(0);
   await nextPage();
   await expect.poll(visiblePassages).not.toEqual(firstPassages);
-  await expect(page.locator('html')).toHaveAttribute('data-paper-sounds', '2');
+  await expect(page.locator('html')).not.toHaveAttribute('data-paper-sounds', /.+/);
   expect(await textBleedsIntoEdges()).toBe(false);
   if (hasTouch) {
     const original = page.viewportSize()!;

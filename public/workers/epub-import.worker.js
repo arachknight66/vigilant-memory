@@ -25752,7 +25752,7 @@ async function importEpubBuffer(buffer, options = {}) {
     }
   };
   if (cacheBookId) await verifyCloudBook();
-  if (!cacheBookId && duplicatePolicy === "detect") {
+  if (!cacheBookId && (duplicatePolicy === "detect" || duplicatePolicy === "exact_only")) {
     const existingExact = await db.books.get(bookId);
     if (existingExact && existingExact.userId === userId && !existingExact.deletedAt) {
       if (userId !== "local" && !existingExact.epubStoragePath) {

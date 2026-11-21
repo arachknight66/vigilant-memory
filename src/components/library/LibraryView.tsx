@@ -28,18 +28,54 @@ import {
 } from 'lucide-react';
 import type { ImportDuplicatePolicy } from '../../engine/importer';
 import type { ImportWorkerRequest, ImportWorkerResponse } from '../../workers/epub-import.worker';
-import { seedClassicLibrary } from '../../utils/sampleLibrary';
+import { ReaderSetup } from '../onboarding/ReaderSetup';
+import type { Appearance } from '../settings/appearance';
+import { RecommendationShelf } from './RecommendationShelf';
 import { syncEngine } from '../../sync/sync-engine';
 
 interface LibraryViewProps {
   onOpenBook: (bookId: string) => void;
   userId?: string;
+  setupReady?: boolean;
+  onChooseLook?: (preset: Appearance['preset'], keepExistingPaper: boolean) => Promise<void>;
 }
 
 type SortOption = 'lastRead' | 'title' | 'author' | 'progress';
 
-export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local' }) => {
-  const books = useLiveQuery(() => BookRepository.getAll(userId), [userId]) || [];
+export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local', setupReady, onChooseLook }) => {
+  const accountBooks = useLiveQuery(() => BookRepository.getAll(userId), [userId]);
+  const books = accountBooks ?? [];
+  const setupKey = `dogear-setup:${userId}`;
+  const shelfKey = `dogear-recommendations-bottom:${userId}`;
+  const [setupDone, setSetupDone] = useState(() => typeof window !== 'undefined' && localStorage.getItem(setupKey) === 'done');
+  const [recommendationsBottom, setRecommendationsBottom] = useState(() =>
+    typeof window !== 'undefined' && localStorage.getItem(shelfKey) === 'true');
+  const [storageFull, setStorageFull] = useState(false);
+  const restoreShelfFocus = useRef(false);
+  const focusRecommendationMenu = (summary: HTMLElement | null) => {
+    if (summary && restoreShelfFocus.current) {
+      summary.focus();
+      restoreShelfFocus.current = false;
+    }
+  };
+  const finishSetup = () => {
+    localStorage.setItem(setupKey, 'done');
+    setSetupDone(true);
+  };
+  const checkingLibrary = Boolean(onChooseLook && !setupDone && !accountBooks?.length && (!setupReady || !accountBooks));
+  const needsSetup = Boolean(onChooseLook && setupReady && accountBooks && !setupDone && !books.length);
+
+  useEffect(() => {
+    if (onChooseLook && accountBooks?.length) {
+      localStorage.setItem(setupKey, 'done');
+      setSetupDone(true);
+    }
+  }, [accountBooks?.length, onChooseLook, setupKey]);
+
+  useEffect(() => syncEngine.subscribe(({ lastError, isSyncing }) => {
+    if (!isSyncing) setStorageFull(Boolean(lastError?.includes('Cloud storage is full')));
+  }), []);
+
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ReadingStatus>('all');
@@ -58,7 +94,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
   const [isEditMode, setIsEditMode] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
-  const [isSeeding, setIsSeeding] = useState(false);
 
   // Dynamic shelf column count measured from container width (not window width)
   const containerRef = useRef<HTMLDivElement>(null);
@@ -143,16 +178,6 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     setUndoToast(null);
   };
 
-  // Handle loading sample classic books
-  const handleLoadClassics = async () => {
-    try {
-      setIsSeeding(true);
-      await seedClassicLibrary(userId);
-    } finally {
-      setIsSeeding(false);
-    }
-  };
-
   // Filter & sort books
   const filteredBooks = books.filter((b) => {
     if (b.deletedAt) return false;
@@ -209,7 +234,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       }
 
       // If a modal is open, do not intercept book navigation
-      if (bookToDelete || editingBook || duplicateData || showImport) {
+      if (bookToDelete || editingBook || duplicateData || showImport || needsSetup || checkingLibrary) {
         return;
       }
 
@@ -353,6 +378,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     editingBook,
     duplicateData,
     showImport,
+    needsSetup,
+    checkingLibrary,
     onOpenBook,
   ]);
 
@@ -413,6 +440,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     completed: 'Finished',
   };
 
+  const recommendationShelf = !checkingLibrary && !needsSetup && statusFilter === 'all' && !searchQuery && (
+    <RecommendationShelf key="recommendations" userId={userId} bottom={recommendationsBottom}
+      onMenuMount={focusRecommendationMenu}
+      onMove={() => {
+        restoreShelfFocus.current = true;
+        localStorage.setItem(shelfKey, String(!recommendationsBottom));
+        setRecommendationsBottom(!recommendationsBottom);
+      }}
+      onOpen={onOpenBook} />
+  );
+
   return (
     <div
       ref={containerRef}
@@ -424,20 +462,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       <div className="ibooks-stile-right" />
 
       {/* Classic Steve Jobs / Scott Forstall iBooks Wooden Header Bar */}
-      <header className="sticky top-0 z-30 ibooks-header px-3 sm:px-6 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] flex items-center justify-between gap-1.5 sm:gap-2">
+      <header hidden={needsSetup || checkingLibrary} className="sticky top-0 z-30 ibooks-header px-3 sm:px-6 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top,0px))] flex items-center justify-between gap-1.5 sm:gap-2">
         {/* Left Side: Store/Classics & Collections Dropdown */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 z-10">
-          {/* Classics Seeder Button */}
-          <button
-            onClick={handleLoadClassics}
-            disabled={isSeeding}
-            className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-            title="Load sample books"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-stone-800" />
-            <span className="hidden lg:inline">{isSeeding ? 'Loading...' : 'Classics'}</span>
-          </button>
-
           {/* Shortcuts Help Button (Desktop) */}
           <button
             onClick={() => setShowShortcutsModal(true)}
@@ -612,12 +639,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
           <button
             onClick={() => setShowImport(!showImport)}
             className="ibooks-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm cursor-pointer"
-            title="Import EPUB"
-            aria-label="Import EPUB"
+            title="Add a book"
+            aria-label="Add a book"
             aria-haspopup="dialog"
           >
             <Plus className="w-3.5 h-3.5 text-[#2d2d33]" />
-            <span className="hidden lg:inline">Import</span>
+            <span className="hidden lg:inline">Add a book</span>
           </button>
 
           {/* Edit Mode Button */}
@@ -653,9 +680,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         </div>
       </header>
 
-      <section className="dogear-library-heading">
+      {checkingLibrary && <p className="dogear-storage-notice" role="status">Opening your library…</p>}
+      {needsSetup && onChooseLook && (
+        <ReaderSetup onChoose={onChooseLook} onImport={() => setShowImport(true)}
+          onFinish={finishSetup} importPending={importing} />
+      )}
+      {!recommendationsBottom && recommendationShelf}
+      <section className="dogear-library-heading" hidden={needsSetup || checkingLibrary}>
         <div>
-          <h1>{statusFilter === 'all' ? 'My library' : collectionLabels[statusFilter]}</h1>
+          <h1>{statusFilter === 'all' ? 'My books' : collectionLabels[statusFilter]}</h1>
           <p>{sortedBooks.length} {sortedBooks.length === 1 ? 'book' : 'books'}</p>
         </div>
         {resumeBook && statusFilter === 'all' && !searchQuery && (
@@ -697,6 +730,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
               onBusyChange={setImporting}
               onImportComplete={() => {
                 setShowImport(false);
+                if (needsSetup) finishSetup();
                 syncEngine.scheduleDebouncedSync(300);
               }}
               onDuplicateDetected={(data) => {
@@ -709,7 +743,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
         )}
       </dialog>
 
-      {sortedBooks.length === 0 && (
+      {storageFull && <p className="dogear-storage-notice" role="status">
+        Cloud storage is full. Your book is still on this device. Free space, then use <a href="#settings">Sync now in Settings</a>.
+      </p>}
+      {!checkingLibrary && !needsSetup && sortedBooks.length === 0 && (
         <section className="dogear-empty-shelf">
           <BookOpen size={24} aria-hidden="true" />
           <h2>{books.length ? 'No matching books' : 'Your shelf is empty'}</h2>
@@ -717,10 +754,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             <>
               <p>Import a DRM-free EPUB to start reading.</p>
               <div>
-                <button type="button" className="ibooks-btn" onClick={() => setShowImport(true)}>Import a book</button>
-                <button type="button" className="ibooks-btn" onClick={handleLoadClassics} disabled={isSeeding}>
-                  {isSeeding ? 'Loading…' : 'Load sample books'}
-                </button>
+                <button type="button" className="ibooks-btn" onClick={() => setShowImport(true)}>Add my first book</button>
               </div>
             </>
           )}
@@ -728,7 +762,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       )}
 
       {/* Main Content: Bookshelf Grid OR Parchment List */}
-      <div className="flex-1 w-full">
+      <div className="flex-1 w-full" hidden={needsSetup || checkingLibrary}>
         {isGridView ? (
           /* Multi-tier Skeuomorphic Wooden Bookshelf */
           <div className="flex flex-col w-full">
@@ -942,6 +976,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
           </div>
         )}
       </div>
+
+      {recommendationsBottom && recommendationShelf}
 
       {/* Delete Confirmation Modal */}
       {bookToDelete && (

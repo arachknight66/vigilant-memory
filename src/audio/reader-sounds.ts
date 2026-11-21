@@ -1,3 +1,5 @@
+export const READING_SOUNDS_AVAILABLE = false;
+
 const STORAGE_KEY = 'dogear-reading-sounds';
 let context: AudioContext | undefined;
 let playing: AudioBufferSourceNode | undefined;
@@ -6,6 +8,7 @@ const buffers: Partial<Record<ReaderSound, AudioBuffer>> = {};
 type ReaderSound = 'page' | 'bookmark';
 
 export function readingSoundsEnabled(): boolean {
+  if (!READING_SOUNDS_AVAILABLE) return false;
   try {
     return typeof window !== 'undefined' && window.localStorage.getItem(STORAGE_KEY) === 'on';
   } catch {
@@ -14,6 +17,7 @@ export function readingSoundsEnabled(): boolean {
 }
 
 export function setReadingSoundsEnabled(enabled: boolean): boolean {
+  if (!READING_SOUNDS_AVAILABLE) return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
     if (enabled) playReaderSound('page');

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { UploadCloud, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import type { ImportDuplicatePolicy } from '../../engine/importer';
 import type { ImportWorkerRequest, ImportWorkerResponse } from '../../workers/epub-import.worker';
@@ -29,6 +29,16 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successTitle, setSuccessTitle] = useState<string | null>(null);
 
+  const active = useRef(false);
+  const workerRef = useRef<Worker | null>(null);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      workerRef.current?.terminate();
+    };
+  }, []);
+
   const pending = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -55,10 +65,12 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
 
       try {
         const buffer = await file.arrayBuffer();
+        if (!active.current) return;
         const requestId = crypto.randomUUID();
 
         // Spawn Web Worker from static bundle
         const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
+        workerRef.current = worker;
 
         worker.onmessage = async (e: MessageEvent<ImportWorkerResponse>) => {
           const res = e.data;
@@ -74,6 +86,7 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
               worker.terminate();
               if (onDuplicateDetected) {
                 const original = await file.arrayBuffer().catch(() => null);
+                if (!active.current) return;
                 finish();
                 if (!original) {
                   setErrorMessage('Could not reopen the EPUB. Please choose it again.');
@@ -118,6 +131,12 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
           setErrorMessage(err.message || 'Worker import failed.');
         };
 
+        worker.onmessageerror = () => {
+          worker.terminate();
+          finish();
+          setErrorMessage('Couldn’t prepare this EPUB. Please choose it again.');
+        };
+
         const req: ImportWorkerRequest = {
           type: 'IMPORT_EPUB_BUFFER',
           requestId,
@@ -128,9 +147,11 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
         };
 
         worker.postMessage(req, [buffer]);
-      } catch (err: any) {
+      } catch (err) {
+        if (!active.current) return;
+        workerRef.current?.terminate();
         finish();
-        setErrorMessage(err.message || 'Failed to read EPUB file.');
+        setErrorMessage((err instanceof Error && err.message) || 'Failed to read EPUB file.');
       }
     },
     [userId, onBusyChange, onImportComplete, onDuplicateDetected],
@@ -139,15 +160,15 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
   const getStageLabel = (st: string) => {
     switch (st) {
       case 'hashing':
-        return 'Verifying book hash...';
+        return 'Checking the book…';
       case 'unpacking':
-        return 'Unpacking EPUB archive...';
+        return 'Opening the EPUB…';
       case 'sanitizing':
-        return 'Sanitizing XHTML & fonts...';
+        return 'Preparing pages and fonts…';
       case 'indexing':
-        return 'Computing character locations...';
+        return 'Indexing the book…';
       case 'persisting':
-        return 'Saving to IndexedDB...';
+        return 'Saving to your library…';
       default:
         return 'Importing...';
     }

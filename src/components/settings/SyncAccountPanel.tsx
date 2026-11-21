@@ -8,7 +8,7 @@ import {
 import { upgradeGuestToAuthenticatedUser } from '../../sync/guest-upgrade';
 import { syncEngine } from '../../sync/sync-engine';
 import { db } from '../../db/database';
-import { Cloud, User, CheckCircle2, AlertCircle, Smartphone, LogOut, RefreshCw } from 'lucide-react';
+import { Cloud, User, CheckCircle2, AlertCircle, LogOut, RefreshCw } from 'lucide-react';
 
 interface SyncAccountPanelProps {
   onSignOut?: () => void;
@@ -27,11 +27,6 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [guestCount, setGuestCount] = useState(0);
-
-  const deviceId =
-    typeof window !== 'undefined'
-      ? localStorage.getItem('__vm_device_id') || 'local_device'
-      : 'local_device';
 
   // Check auth user
   useEffect(() => {
@@ -153,104 +148,102 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
         <div className="flex items-center gap-2">
           <Cloud className="w-5 h-5 text-amber-600" />
           <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
-            Cloud Sync & Account
+            Account and sync
           </h3>
         </div>
 
-        <div className="flex items-center gap-1.5 text-stone-400 font-mono text-[11px]">
-          <Smartphone className="w-3.5 h-3.5" />
-          <span>Device: {deviceId.slice(0, 8)}</span>
-        </div>
       </div>
 
-      {/* Supabase Configuration */}
-      {editingCreds ? (
-        <form onSubmit={handleSaveCredentials} className="space-y-3 p-4 bg-stone-100 dark:bg-stone-900/60 rounded-2xl border border-stone-200 dark:border-stone-800">
-          <h4 className="font-semibold text-stone-900 dark:text-stone-100">
-            Supabase Connection
-          </h4>
-          <p className="text-[11px] text-stone-500">
-            Provide your personal Supabase project URL and anon public key.
-          </p>
+      <details className="space-y-3">
+        <summary className="cursor-pointer py-2">Advanced connection settings</summary>
+        {editingCreds ? (
+          <form onSubmit={handleSaveCredentials} className="space-y-3 p-4 bg-stone-100 dark:bg-stone-900/60 rounded-2xl border border-stone-200 dark:border-stone-800">
+            <h4 className="font-semibold text-stone-900 dark:text-stone-100">
+              Supabase Connection
+            </h4>
+            <p className="text-[11px] text-stone-500">
+              Provide your personal Supabase project URL and anon public key.
+            </p>
 
-          <div>
-            <label className="block text-stone-500 mb-1">PROJECT URL</label>
-            <input
-              type="url"
-              required
-              placeholder="https://xyz.supabase.co"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl"
-            />
-          </div>
+            <div>
+              <label htmlFor="sync-project-url" className="block text-stone-500 mb-1">Project URL</label>
+              <input
+                id="sync-project-url" type="url"
+                required
+                placeholder="https://xyz.supabase.co"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl"
+              />
+            </div>
 
-          <div>
-            <label className="block text-stone-500 mb-1">ANON PUBLIC KEY</label>
-            <input
-              type="password"
-              required
-              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-[11px]"
-            />
-          </div>
+            <div>
+              <label htmlFor="sync-public-key" className="block text-stone-500 mb-1">Public key</label>
+              <input
+                id="sync-public-key" type="password"
+                required
+                placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                value={keyInput}
+                onChange={(e) => setKeyInput(e.target.value)}
+                className="w-full px-3 py-2 bg-stone-50 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl font-mono text-[11px]"
+              />
+            </div>
 
-          <div className="flex gap-2 justify-end pt-1">
-            {creds && (
+            <div className="flex gap-2 justify-end pt-1">
+              {creds && (
+                <button
+                  type="button"
+                  onClick={() => setEditingCreds(false)}
+                  className="px-3 py-1.5 text-stone-500"
+                >
+                  Cancel
+                </button>
+              )}
               <button
-                type="button"
-                onClick={() => setEditingCreds(false)}
-                className="px-3 py-1.5 text-stone-500"
+                type="submit"
+                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium"
               >
-                Cancel
+                Save Credentials
               </button>
-            )}
-            <button
-              type="submit"
-              className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium"
-            >
-              Save Credentials
-            </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex items-center justify-between p-3 bg-stone-100 dark:bg-stone-900/60 rounded-2xl border border-stone-200 dark:border-stone-800 text-[11px]">
+            <div>
+              <span className="font-semibold text-stone-700 dark:text-stone-300">Connected to Supabase</span>
+              <p className="text-stone-400 truncate max-w-xs">{creds?.url}</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setEditingCreds(true)}
+                className="text-amber-600 dark:text-amber-400 hover:underline font-medium"
+              >
+                Configure
+              </button>
+              <button
+                onClick={() => {
+                  clearSupabaseCredentials();
+                  setCreds(null);
+                  setEditingCreds(true);
+                }}
+                className="text-stone-400 hover:text-red-600"
+              >
+                Disconnect
+              </button>
+            </div>
           </div>
-        </form>
-      ) : (
-        <div className="flex items-center justify-between p-3 bg-stone-100 dark:bg-stone-900/60 rounded-2xl border border-stone-200 dark:border-stone-800 text-[11px]">
-          <div>
-            <span className="font-semibold text-stone-700 dark:text-stone-300">Connected to Supabase</span>
-            <p className="text-stone-400 truncate max-w-xs">{creds?.url}</p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setEditingCreds(true)}
-              className="text-amber-600 dark:text-amber-400 hover:underline font-medium"
-            >
-              Configure
-            </button>
-            <button
-              onClick={() => {
-                clearSupabaseCredentials();
-                setCreds(null);
-                setEditingCreds(true);
-              }}
-              className="text-stone-400 hover:text-red-600"
-            >
-              Disconnect
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </details>
 
       {/* User Auth Section */}
       {creds && (
         <div className="space-y-4 pt-2">
           {authUser ? (
             <div className="space-y-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
                   <User className="w-4 h-4 text-emerald-600" />
-                  <span className="font-semibold text-stone-900 dark:text-stone-100">
+                  <span className="font-semibold text-stone-900 dark:text-stone-100 break-all">
                     Signed in as {authUser.email}
                   </span>
                 </div>
@@ -276,14 +269,14 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
               {guestCount > 0 && (
                 <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between">
                   <p className="text-[11px] text-stone-600 dark:text-stone-300">
-                    You have {guestCount} local guest {guestCount === 1 ? 'book' : 'books'} ready to sync.
+                    You have {guestCount} on-device {guestCount === 1 ? 'book' : 'books'} ready to sync.
                   </p>
                   <button
                     onClick={handleUpgradeGuest}
                     disabled={loading}
                     className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-medium"
                   >
-                    {loading ? 'Adopting...' : 'Adopt to Account'}
+                    {loading ? 'Adding books…' : 'Add books to account'}
                   </button>
                 </div>
               )}
@@ -304,9 +297,9 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
               </div>
 
               <div>
-                <label className="block text-stone-500 mb-1">EMAIL</label>
+                <label htmlFor="sync-email" className="block text-stone-500 mb-1">Email</label>
                 <input
-                  type="email"
+                  id="sync-email" type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -315,9 +308,9 @@ export const SyncAccountPanel: React.FC<SyncAccountPanelProps> = ({ onSignOut })
               </div>
 
               <div>
-                <label className="block text-stone-500 mb-1">PASSWORD</label>
+                <label htmlFor="sync-password" className="block text-stone-500 mb-1">Password</label>
                 <input
-                  type="password"
+                  id="sync-password" type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

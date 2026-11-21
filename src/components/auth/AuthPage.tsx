@@ -33,6 +33,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   onCancel,
 }) => {
   const [isSignUp, setIsSignUp] = useState(initialIsSignUp);
+  const [confirmationEmail, setConfirmationEmail] = useState<string>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -106,6 +107,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password: password.trim(),
+          options: { emailRedirectTo: new URL('/?confirmed=1', window.location.origin).href },
         });
         if (error) throw error;
 
@@ -114,15 +116,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             await upgradeGuestToAuthenticatedUser(data.user.id);
           }
           setStatusMessage({
-            text: 'Account created! Welcome to your synchronized library.',
+            text: 'Your account is ready.',
           });
           setTimeout(() => onSuccess(), 800);
         } else {
-          // Email confirmation is required by Supabase project settings
-          setStatusMessage({
-            text: 'Account created! A confirmation email has been sent. Please confirm your email, then sign in.',
-          });
-          setIsSignUp(false);
+          setConfirmationEmail(email.trim());
+          setPassword('');
+          setStatusMessage(null);
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -135,7 +135,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           // Adopt any existing local guest records into the logged-in account
           await upgradeGuestToAuthenticatedUser(data.user.id);
         }
-        setStatusMessage({ text: 'Signed in successfully! Synchronizing your library...' });
+        setStatusMessage({ text: 'Opening your library…' });
         setTimeout(() => onSuccess(), 800);
       }
     } catch (err: any) {
@@ -144,6 +144,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setLoading(false);
     }
   };
+
+  if (confirmationEmail) return (
+    <main className="dogear-auth-confirm">
+      <section aria-labelledby="confirmation-title">
+        <Mail size={26} aria-hidden="true" />
+        <h1 id="confirmation-title">Check your email</h1>
+        <p>We sent a confirmation link to <strong>{confirmationEmail}</strong>. Open the link to confirm your account, then sign in to set up your library.</p>
+        <button className="dogear-primary-action" type="button" onClick={() => {
+          setConfirmationEmail(undefined);
+          setIsSignUp(false);
+        }}>Go to sign in</button>
+        <button className="dogear-text-action" type="button" onClick={() => setConfirmationEmail(undefined)}>Use another email</button>
+      </section>
+    </main>
+  );
 
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-950 flex flex-col justify-center items-center p-4 sm:p-6 selection:bg-amber-500 selection:text-white">
@@ -169,12 +184,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <BookOpen className="w-6 h-6" />
           </div>
           <h2 className="text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-            {isSignUp ? 'Create Cloud Account' : 'Sign In to Dogear'}
+            {isSignUp ? 'Create an account' : 'Sign In to Dogear'}
           </h2>
           <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xs mx-auto leading-relaxed">
             {isSignUp
-              ? 'Enable cross-device Whispersync, cloud backups, and seamless reading continuity.'
-              : 'Synchronize your reading position, highlights, and vocabulary across all devices.'}
+              ? 'Make a home for your books and pick up where you left off on another device.'
+              : 'Open your library and pick up where you left off.'}
           </p>
         </div>
 
@@ -223,6 +238,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         {/* Status Message Banner */}
         {statusMessage && (
           <div
+            role={statusMessage.error ? "alert" : "status"}
             className={`p-3 rounded-2xl text-xs flex items-center gap-2 animate-in fade-in duration-200 ${
               statusMessage.error
                 ? 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-200'
@@ -242,12 +258,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         <form onSubmit={handleAuthSubmit} className="space-y-4">
           {/* Email Field */}
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-300 block">
+            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-300 block" htmlFor="dogear-auth-email">
               Email Address
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="dogear-auth-email"
+                autoComplete="email"
                 type="email"
                 required
                 value={email}
@@ -260,12 +278,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
           {/* Password Field */}
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-300 block">
+            <label className="text-[11px] font-semibold text-stone-700 dark:text-stone-300 block" htmlFor="dogear-auth-password">
               Password
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="dogear-auth-password"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
@@ -309,7 +329,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
-                <span>{isSignUp ? 'Create Cloud Account' : 'Sign In'}</span>
+                <span>{isSignUp ? 'Create an account' : 'Sign In'}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -319,7 +339,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         {/* Navigation Return: Back to Home */}
         <div className="pt-2 text-center border-t border-stone-200/60 dark:border-stone-800/60">
           <p className="text-[11px] text-stone-500 dark:text-stone-400 mb-2">
-            Library access requires an authenticated account.
+            Your library is private to your account.
           </p>
           <button
             type="button"

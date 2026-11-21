@@ -1,8 +1,14 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/database';
+import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 import React, { useState, useRef } from 'react';
 import { BackupRestoreService } from '../../db/backup';
 import { Archive, Download, Upload, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
-export const BackupRestorePanel: React.FC = () => {
+export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'local' }) => {
+  const activeBooks = useLiveQuery(() => db.books.where('userId').equals(userId).filter((book) => !book.deletedAt).toArray(), [userId]) ?? [];
+  const annotations = useLiveQuery(() => db.annotations.where('userId').equals(userId).filter((note) => !note.deletedAt).toArray(), [userId]) ?? [];
+
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
@@ -70,17 +76,55 @@ export const BackupRestorePanel: React.FC = () => {
     }
   };
 
+  const handleExportNotesMarkdown = () => {
+    let md = `# Dogear — Reading notes\n\n`;
+    md += `*Exported on ${new Date().toLocaleDateString()}*\n\n---\n\n`;
+
+    const groupedByBook: Record<string, typeof annotations> = {};
+    for (const ann of annotations) {
+      if (!groupedByBook[ann.bookId]) groupedByBook[ann.bookId] = [];
+      groupedByBook[ann.bookId].push(ann);
+    }
+
+    for (const [bookId, anns] of Object.entries(groupedByBook)) {
+      const book = activeBooks.find((b) => b.id === bookId);
+      const title = book?.metadataOverrides.title || book?.title || 'Unknown Book';
+      const author = book?.metadataOverrides.author || book?.author || 'Unknown Author';
+
+      md += `## ${title}\n*by ${author}*\n\n`;
+      for (const ann of anns) {
+        if (ann.type === 'bookmark') {
+          md += `- **Bookmark** at Chapter ${ann.spineIndex + 1}\n`;
+        } else {
+          md += `> "${ann.anchor.quote.exact}"\n\n`;
+          if (ann.note) {
+            md += `  **Note:** *${ann.note}*\n\n`;
+          }
+        }
+      }
+      md += `\n---\n\n`;
+    }
+
+    const blob = new Blob([md], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reading-notes-${formatLocalDateYYYYMMDD()}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="bg-stone-100/50 dark:bg-stone-800/40 border border-stone-200/80 dark:border-stone-800 rounded-3xl p-5 sm:p-6 space-y-5 text-xs text-stone-800 dark:text-stone-200">
       <div className="flex items-center gap-2 pb-3 border-b border-stone-200 dark:border-stone-800">
         <Archive className="w-5 h-5 text-amber-600" />
         <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
-          Data Backup & Portability
+          Library backups
         </h3>
       </div>
 
       <p className="text-[11px] text-stone-500">
-        You own 100% of your reading data. Export portable JSON snapshots or complete ZIP archives containing all books, highlights, vocabulary, and reading sessions.
+        Save a copy of your reading history or restore a previous Dogear backup.
       </p>
 
       {/* Export Options */}
@@ -94,9 +138,9 @@ export const BackupRestorePanel: React.FC = () => {
             <Download className="w-4 h-4" />
           </div>
           <div>
-            <p className="font-semibold text-stone-900 dark:text-stone-100">Metadata & Notes (.json)</p>
+            <p className="font-semibold text-stone-900 dark:text-stone-100">Back up reading history</p>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Lightweight snapshot of library, reading positions, annotations, and vocabulary.
+              Save your book list, progress, notes, and saved words as a JSON file.
             </p>
           </div>
         </button>
@@ -110,19 +154,26 @@ export const BackupRestorePanel: React.FC = () => {
             <Archive className="w-4 h-4" />
           </div>
           <div>
-            <p className="font-semibold text-stone-900 dark:text-stone-100">Full Archive (.zip)</p>
+            <p className="font-semibold text-stone-900 dark:text-stone-100">Back up books and reading history</p>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Complete archive containing the JSON snapshot plus all raw EPUB binaries.
+              Save your reading history and books available on this device as a ZIP file.
             </p>
           </div>
         </button>
       </div>
 
+      <button type="button" onClick={handleExportNotesMarkdown} disabled={!annotations.length}
+        className="min-h-11 px-4 rounded-xl border border-stone-400/50 disabled:opacity-50"
+      >
+        Download reading notes (.md)
+      </button>
+      {!annotations.length && <p>Highlights, notes, and bookmarks you save will be available here.</p>}
+
       {/* Restore Section */}
       <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-3">
         <h4 className="font-semibold text-stone-900 dark:text-stone-100">Restore Library</h4>
         <p className="text-[11px] text-stone-500">
-          Restore from any previously exported `.json` or `.zip` backup. Records merge idempotently without duplicating books.
+          Choose a Dogear backup to add it to your library.
         </p>
 
         <input

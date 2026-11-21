@@ -40,10 +40,10 @@ describe('React View Component Smoke Tests', () => {
   it('renders SettingsView with appearance, sync, storage, and backup panels', () => {
     const html = renderToString(<SettingsView />);
     expect(html).toContain('Settings');
-    expect(html).toContain('Default Appearance');
-    expect(html).toContain('Cloud Sync &amp; Account');
-    expect(html).toContain('Storage &amp; Offline Cache');
-    expect(html).toContain('Data Backup &amp; Portability');
+    expect(html).toContain('Appearance');
+    expect(html).toContain('Account and sync');
+    expect(html).toContain('Storage and downloads');
+    expect(html).toContain('Library backups');
   });
 
   it('renders LandingPage with reading desk, authentic tenets, and bookshelf preview', () => {

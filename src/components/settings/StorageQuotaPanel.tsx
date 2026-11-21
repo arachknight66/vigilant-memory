@@ -109,7 +109,7 @@ export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = '
       <div className="flex items-center gap-2 pb-3 border-b border-stone-200 dark:border-stone-800">
         <HardDrive className="w-5 h-5 text-amber-600" />
         <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
-          Storage & Offline Cache
+          Storage and downloads
         </h3>
       </div>
 
@@ -145,13 +145,13 @@ export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = '
           />
         </div>
         <p className="text-[11px] text-stone-500">
-          Stores EPUB resources, covers, full-text search indexes, and offline dictionary locally in IndexedDB.
+          Books and other reading files stored on this device for offline use.
         </p>
       </div>
 
       {/* Book storage list */}
       <div className="space-y-3">
-        <h4 className="font-semibold text-stone-900 dark:text-stone-100">Cached Books</h4>
+        <h4 className="font-semibold text-stone-900 dark:text-stone-100">Downloaded books</h4>
 
         {books.length === 0 ? (
           <p className="text-stone-400 text-center py-4">No books currently stored.</p>

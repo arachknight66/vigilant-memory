@@ -120,7 +120,7 @@ const TONES = [
 const FEATURES = [
   { icon: Download, title: 'Read offline', description: 'Download a book before you go and read without a connection.' },
   { icon: Feather, title: 'Mark a passage', description: 'Keep highlights, notes, and bookmarks beside the words that matter.' },
-  { icon: RefreshCw, title: 'Pick up where you left off', description: 'Sign in on your devices to sync your reading progress and keep a private cloud copy of your books.' },
+  { icon: RefreshCw, title: 'Pick up where you left off', description: 'Open Dogear on another device and pick up at the same passage. Your books stay private.' },
 ];
 
 export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageProps) {
@@ -275,7 +275,7 @@ export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageP
           <a className="vm-landing-brand" href="#home">Dogear</a>
           <nav aria-label="Account and library">
             <a href={libraryHref}>{isAuthenticated ? 'My library' : 'Sign in'}</a>
-            <a href={isAuthenticated ? '#settings' : '#signup'}>{isAuthenticated ? 'Sync settings' : 'Create an account'}</a>
+            <a href={isAuthenticated ? '#settings' : '#signup'}>{isAuthenticated ? 'Settings' : 'Create an account'}</a>
             {isAuthenticated && <button type="button" onClick={onSignOut}>Sign out</button>}
           </nav>
         </div>

@@ -4,8 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { PreferenceRepository } from './db/repositories/PreferenceRepository';
 import { db } from './db/database';
 import { LibraryView } from './components/library/LibraryView';
-import { VocabularyView } from './components/vocabulary/VocabularyView';
-import { AnalyticsView } from './components/analytics/AnalyticsView';
+import { looks, readAppearance, type Appearance } from './components/settings/appearance';
 import { SettingsView } from './components/settings/SettingsView';
 import { ProfileView } from './components/profile/ProfileView';
 import { ReaderShell } from './components/reader/ReaderShell';
@@ -18,8 +17,6 @@ import { upgradeGuestToAuthenticatedUser } from './sync/guest-upgrade';
 import type { TextAnchor } from './types/domain';
 import {
   BookOpen,
-  BookmarkPlus,
-  Flame,
   Settings,
   RefreshCw,
   Compass,
@@ -28,7 +25,7 @@ import {
   LogOut,
 } from 'lucide-react';
 
-export type MainTab = 'library' | 'vocabulary' | 'analytics' | 'settings' | 'profile';
+export type MainTab = 'library' | 'settings' | 'profile';
 export type AppView = 'app' | 'landing' | 'auth' | '404';
 
 export const App: React.FC = () => {
@@ -42,6 +39,27 @@ export const App: React.FC = () => {
   const [swUpdateAvailable, setSwUpdateAvailable] = useState(false);
   const [authUser, setAuthUser] = useState<any | null>(null);
   const [authInitialized, setAuthInitialized] = useState<boolean>(false);
+
+  const accountId: string = authUser?.id || 'local';
+  const [savedAppearance, setSavedAppearance] = useState<{ userId: string; value: Appearance }>();
+  const appearance = savedAppearance?.userId === accountId ? savedAppearance.value : readAppearance(accountId);
+  const updateAppearance = (value: Appearance) => {
+    localStorage.setItem(`dogear-look:${accountId}`, JSON.stringify(value));
+    setSavedAppearance({ userId: accountId, value });
+  };
+  const [syncedAccount, setSyncedAccount] = useState<string>();
+  useEffect(() => {
+    if (accountId === 'local') {
+      setSyncedAccount(undefined);
+      return;
+    }
+    let current = true;
+    upgradeGuestToAuthenticatedUser(accountId).catch(() => {})
+      .then(() => syncEngine.runFullSync())
+      .catch(() => {})
+      .finally(() => { if (current) setSyncedAccount(accountId); });
+    return () => { current = false; };
+  }, [accountId]);
 
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(authUser?.id), [authUser?.id]);
 
@@ -63,28 +81,13 @@ export const App: React.FC = () => {
       const user = data.session?.user || null;
       setAuthUser(user);
       setAuthInitialized(true);
-      if (user) {
-        upgradeGuestToAuthenticatedUser(user.id)
-          .catch(() => {})
-          .finally(() => {
-            syncEngine.runFullSync().catch(() => {});
-          });
-      }
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user || null;
       setAuthUser(user);
       setAuthInitialized(true);
-      if (user) {
-        if (event === 'SIGNED_IN') {
-          upgradeGuestToAuthenticatedUser(user.id)
-            .catch(() => {})
-            .finally(() => {
-              syncEngine.runFullSync().catch(() => {});
-            });
-        }
-      } else {
+      if (!user) {
         openRequest.current++;
         setOpeningBook(null);
         // Exit reader & library when signed out
@@ -140,6 +143,12 @@ export const App: React.FC = () => {
     if (!authInitialized) return;
 
     const handleHashChange = () => {
+      const route = new URL(window.location.href);
+      if (route.searchParams.get('confirmed') === '1') {
+        route.searchParams.delete('confirmed');
+        route.hash = authUser ? '#library' : '#auth';
+        window.history.replaceState(null, '', route);
+      }
       const hash = window.location.hash.toLowerCase();
       // Root URL without hash, empty hash #, or landing aliases all default to landing page
       if (
@@ -172,10 +181,11 @@ export const App: React.FC = () => {
         }
 
         setCurrentView('app');
-        if (hash === '#vocabulary') setActiveTab('vocabulary');
-        else if (hash === '#analytics') setActiveTab('analytics');
-        else if (hash === '#settings') setActiveTab('settings');
-        else if (hash === '#profile') setActiveTab('profile');
+        if (hash === '#analytics') {
+          window.location.replace('#reading-activity');
+          setActiveTab('profile');
+        } else if (hash === '#settings') setActiveTab('settings');
+        else if (hash === '#profile' || hash === '#reading-activity') setActiveTab('profile');
         else setActiveTab('library');
       }
     };
@@ -200,13 +210,16 @@ export const App: React.FC = () => {
     }
   }, [preferences?.theme]);
 
-  // Listen for Service Worker updates
+  // First installation claims the page without an update to announce.
   useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        setSwUpdateAvailable(true);
-      });
-    }
+    if (!('serviceWorker' in navigator)) return;
+    let wasControlled = Boolean(navigator.serviceWorker.controller);
+    const handleControllerChange = () => {
+      if (wasControlled) setSwUpdateAvailable(true);
+      wasControlled = Boolean(navigator.serviceWorker.controller);
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+    return () => navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
   }, []);
 
   // Global Desktop Keyboard Shortcuts for Main Tabs
@@ -218,24 +231,11 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Check numbers 1-5 for quick tab switching
+      if ((e.target as HTMLElement)?.closest('dialog, select, [contenteditable]')) return;
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
-        if (e.key === '1') {
-          setActiveTab('library');
-          window.location.hash = '#library';
-        } else if (e.key === '2') {
-          setActiveTab('vocabulary');
-          window.location.hash = '#vocabulary';
-        } else if (e.key === '3') {
-          setActiveTab('analytics');
-          window.location.hash = '#analytics';
-        } else if (e.key === '4') {
-          setActiveTab('settings');
-          window.location.hash = '#settings';
-        } else if (e.key === '5') {
-          setActiveTab('profile');
-          window.location.hash = '#profile';
-        }
+        if (e.key === '1') window.location.hash = '#library';
+        if (e.key === '2') window.location.hash = '#profile';
+        if (e.key === '3') window.location.hash = '#settings';
       }
     };
 
@@ -281,7 +281,6 @@ export const App: React.FC = () => {
   };
 
   const handleOpenBook = (bookId: string) => void openBook(bookId);
-  const handleJumpToPassage = (bookId: string, anchor: TextAnchor) => void openBook(bookId, anchor);
 
   const handleSignOut = async () => {
     openRequest.current++;
@@ -338,6 +337,7 @@ export const App: React.FC = () => {
   if (currentView === 'auth') {
     return (
       <AuthPage
+        key={isSignUpMode ? 'signup' : 'signin'}
         initialIsSignUp={isSignUpMode}
         onSuccess={() => {
           setCurrentView('app');
@@ -363,7 +363,7 @@ export const App: React.FC = () => {
   }
 
   // If a book is currently open, render the full-screen reader shell (ADR-012)
-  if (activeBookId) {
+  if (activeBookId && authUser) {
     return (
       <ReaderShell
         bookId={activeBookId}
@@ -373,9 +373,11 @@ export const App: React.FC = () => {
     );
   }
 
-  // Main App Shell (Bookshelf, Vocabulary, Analytics, Settings)
+  if (!authUser) return null;
+
+  // Main App Shell
   return (
-    <div data-tab={activeTab} className="dogear-interior flex h-screen h-dvh w-screen overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 select-none">
+    <div data-tab={activeTab} data-shelf={appearance.shelf} data-accent={appearance.accent} className="dogear-interior flex h-screen h-dvh w-screen overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 select-none">
       {/* Desktop Left Navigation Rail (>= 768px) with Classic iBooks Wood Paneling */}
       <aside className="hidden md:flex flex-col justify-between w-56 ibooks-sidebar dogear-rail p-4 shrink-0 text-[#FAF5EB]">
         <div className="space-y-6">
@@ -407,55 +409,7 @@ export const App: React.FC = () => {
               }`}
             >
               <BookOpen className="w-4 h-4 text-amber-400" />
-              <span>Bookshelf</span>
-            </button>
-
-            <button
-              aria-current={activeTab === 'vocabulary' ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab('vocabulary');
-                window.location.hash = '#vocabulary';
-              }}
-              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
-                activeTab === 'vocabulary'
-                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
-                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
-              }`}
-            >
-              <BookmarkPlus className="w-4 h-4 text-amber-400" />
-              <span>Vocabulary Deck</span>
-            </button>
-
-            <button
-              aria-current={activeTab === 'analytics' ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab('analytics');
-                window.location.hash = '#analytics';
-              }}
-              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
-                activeTab === 'analytics'
-                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
-                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
-              }`}
-            >
-              <Flame className="w-4 h-4 text-amber-400" />
-              <span>Reading Habits</span>
-            </button>
-
-            <button
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab('settings');
-                window.location.hash = '#settings';
-              }}
-              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
-                activeTab === 'settings'
-                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
-                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
-              }`}
-            >
-              <Settings className="w-4 h-4 text-amber-400" />
-              <span>Preferences</span>
+              <span>Library</span>
             </button>
 
             <button
@@ -471,7 +425,23 @@ export const App: React.FC = () => {
               }`}
             >
               <User className="w-4 h-4 text-amber-400" />
-              <span>Reader Passport</span>
+              <span>Profile</span>
+            </button>
+
+            <button
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
+              onClick={() => {
+                setActiveTab('settings');
+                window.location.hash = '#settings';
+              }}
+              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
+                activeTab === 'settings'
+                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
+                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
+              }`}
+            >
+              <Settings className="w-4 h-4 text-amber-400" />
+              <span>Settings</span>
             </button>
           </nav>
 
@@ -548,33 +518,28 @@ export const App: React.FC = () => {
           </div>
         )}
         {activeTab === 'library' && (
-          <LibraryView onOpenBook={handleOpenBook} userId={authUser?.id || 'local'} />
-        )}
-        {activeTab === 'vocabulary' && (
-          <VocabularyView
-            onJumpToBookAnchor={handleJumpToPassage}
-            userId={authUser?.id || 'local'}
-          />
-        )}
-        {activeTab === 'analytics' && (
-          <AnalyticsView userId={authUser?.id || 'local'} />
+          <LibraryView key={accountId} onOpenBook={handleOpenBook} userId={accountId}
+            setupReady={syncedAccount === accountId}
+            onChooseLook={async (preset, keepExistingPaper) => {
+              const { shelf, accent, paper } = looks[preset];
+              const previous = await PreferenceRepository.getPreferences(accountId);
+              if (!keepExistingPaper || !previous.updatedAt) {
+                await PreferenceRepository.updateTheme(accountId, paper);
+                syncEngine.scheduleDebouncedSync(300);
+              }
+              updateAppearance({ preset, shelf, accent });
+            }} />
         )}
         {activeTab === 'settings' && (
-          <SettingsView onSignOut={handleSignOut} userId={authUser?.id || 'local'} />
+          <SettingsView onSignOut={handleSignOut} userId={accountId} appearance={appearance} onAppearanceChange={updateAppearance} />
         )}
         {activeTab === 'profile' && (
           <ProfileView
+            key={authUser?.id || 'local'}
             userId={authUser?.id || 'local'}
-            onNavigateToAuth={(isUp) => navigateTo('auth', isUp)}
-            onNavigateToSettings={() => {
-              setActiveTab('settings');
-              window.location.hash = '#settings';
-            }}
-            onNavigateToLibrary={() => {
-              setActiveTab('library');
-              window.location.hash = '#library';
-            }}
-            onSignOut={handleSignOut}
+            email={authUser?.email}
+            onSignIn={() => navigateTo('auth')}
+            onOpenBook={handleOpenBook}
           />
         )}
       </main>
@@ -599,34 +564,18 @@ export const App: React.FC = () => {
 
         <button
           onClick={() => {
-            setActiveTab('vocabulary');
-            window.location.hash = '#vocabulary';
+            setActiveTab('profile');
+            window.location.hash = '#profile';
           }}
-          aria-current={activeTab === 'vocabulary' ? 'page' : undefined}
+          aria-current={activeTab === 'profile' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
-            activeTab === 'vocabulary'
+            activeTab === 'profile'
               ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
               : 'text-[#5c5d66] hover:text-[#1a1a1f]'
           }`}
         >
-          <BookmarkPlus className="w-5 h-5" />
-          <span className="text-[10px]">Vocab</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveTab('analytics');
-            window.location.hash = '#analytics';
-          }}
-          aria-current={activeTab === 'analytics' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
-            activeTab === 'analytics'
-              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
-              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
-          }`}
-        >
-          <Flame className="w-5 h-5" />
-          <span className="text-[10px]">Stats</span>
+          <User className="w-5 h-5" />
+          <span className="text-[10px]">Profile</span>
         </button>
 
         <button
@@ -643,22 +592,6 @@ export const App: React.FC = () => {
         >
           <Settings className="w-5 h-5" />
           <span className="text-[10px]">Settings</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setActiveTab('profile');
-            window.location.hash = '#profile';
-          }}
-          aria-current={activeTab === 'profile' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-1 px-2 transition press-feedback cursor-pointer ${
-            activeTab === 'profile'
-              ? 'text-[#92400e] font-bold drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]'
-              : 'text-[#5c5d66] hover:text-[#1a1a1f]'
-          }`}
-        >
-          <User className="w-5 h-5" />
-          <span className="text-[10px]">Profile</span>
         </button>
       </nav>
 

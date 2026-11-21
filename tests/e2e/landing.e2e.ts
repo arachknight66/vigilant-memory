@@ -26,6 +26,6 @@ test('landing links and reader samples remain usable on a narrow display', async
   await expect(page).toHaveURL(/#principles$/);
   await page.getByRole('navigation', { name: 'Account and library' }).getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/#signup$/);
-  await expect(page.getByRole('heading', { name: 'Create Cloud Account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create an account' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });

@@ -31,10 +31,8 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
       icon: <Compass className="w-4 h-4 text-amber-500" />,
       shortcuts: [
         { keys: ['1'], description: 'Jump to Bookshelf Library' },
-        { keys: ['2'], description: 'Jump to Vocabulary Deck' },
-        { keys: ['3'], description: 'Jump to Reading Analytics' },
-        { keys: ['4'], description: 'Jump to Settings' },
-        { keys: ['5'], description: 'Jump to Reader Profile' },
+        { keys: ['2'], description: 'Open Profile' },
+        { keys: ['3'], description: 'Open Settings' },
         { keys: ['⌘', 'K'], description: 'Quick search books or in-book text' },
         { keys: ['?'], description: 'Toggle keyboard shortcuts cheat sheet' },
         { keys: ['Esc'], description: 'Close modals, menus, or exit reader' },

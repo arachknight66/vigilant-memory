@@ -1,3 +1,4 @@
+import { createImportWorker } from '../../engine/import-queue';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { UploadCloud, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import type { ImportDuplicatePolicy } from '../../engine/importer';
@@ -69,7 +70,8 @@ export const ImportDropzone: React.FC<ImportDropzoneProps> = ({
         const requestId = crypto.randomUUID();
 
         // Spawn Web Worker from static bundle
-        const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
+        const worker = await createImportWorker();
+        if (!active.current) { worker.terminate(); return; }
         workerRef.current = worker;
 
         worker.onmessage = async (e: MessageEvent<ImportWorkerResponse>) => {

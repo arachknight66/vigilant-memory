@@ -1,5 +1,7 @@
 # Testing Strategy & Acceptance Criteria (`docs/TESTING.md`)
 
+> Production-build amendment (2026-11-30): retain Next.js static export, target Chrome 90/Safari 14, and use Tailwind 3.4 plus classic workers. See [PERFORMANCE.md](PERFORMANCE.md) for the active build, adaptive rendering, offline caching, and verification requirements. Earlier Vite configuration examples below are reference material.
+
 ## 1. Testing Philosophy & Verification Pyramid
 
 Because **Dogear** implements a custom EPUB rendering engine (`ADR-001`), a custom Dual-Anchor CFI engine (`ADR-004`), and an offline-first Outbox + HLC synchronization protocol (`ADR-008`), automated deterministic verification is mandatory across three layers:

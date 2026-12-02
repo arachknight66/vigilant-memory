@@ -1,5 +1,7 @@
 # System Architecture (`docs/ARCHITECTURE.md`)
 
+> Production-build amendment (2026-11-30): retain Next.js static export, target Chrome 90/Safari 14, and use Tailwind 3.4 plus classic workers. See [PERFORMANCE.md](PERFORMANCE.md) for the active build, adaptive rendering, offline caching, and verification requirements. Earlier Vite configuration examples below are reference material.
+
 ## 1. High-Level Architectural Overview
 
 **Dogear** follows a **Local-First, Worker-Offloaded, Event-Outbox Synchronized PWA Architecture**. The browser's IndexedDB database (managed via **Dexie.js**) is the primary operational database at all times. Supabase (Auth, PostgreSQL, and Storage) serves strictly as an asynchronous replication and multi-device convergence layer.

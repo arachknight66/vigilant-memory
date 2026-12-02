@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ViewportController } from '../../src/engine/viewport';
 import type { TypographyProfile } from '../../src/types/domain';
 
 describe('ViewportController & Down Scrolling Engine', () => {
+  afterEach(() => vi.useRealTimers());
   let iframe: HTMLIFrameElement;
 
   beforeEach(() => {
@@ -135,6 +136,49 @@ describe('ViewportController & Down Scrolling Engine', () => {
     expect(controller.turnPage(1)).toBe('blocked');
     expect(onPageFailure).toHaveBeenCalledOnce();
     expect(controller.isAtTop()).toBe(true);
+  });
+
+  it('moves immediately while coalescing costly position extraction and flushes on exit', () => {
+    vi.useFakeTimers();
+    Object.defineProperty(iframe.contentDocument!.documentElement, 'scrollWidth', { value: 2400, configurable: true });
+    const controller = new ViewportController(iframe);
+    controller.applyTypography({ ...baseTypography, layoutMode: 'paginated' }, 'sepia');
+    const record = vi.spyOn(controller, 'recordPageTurnAnchor');
+    controller.nextPage();
+    controller.nextPage();
+    expect(controller.contentWindow!.scrollX).toBe(1600);
+    expect(record).not.toHaveBeenCalled();
+    controller.flushPendingPosition();
+    expect(record).toHaveBeenCalledTimes(1);
+    vi.runAllTimers();
+    expect(record).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('retains the moved page caret when resize happens before deferred position extraction', () => {
+    vi.useFakeTimers();
+    const doc = iframe.contentDocument!;
+    Object.defineProperty(doc.documentElement, 'scrollWidth', { value: 2400, configurable: true });
+    const makeCaret = (paragraph: number) => {
+      const range = doc.createRange();
+      range.setStart(doc.querySelectorAll('p')[paragraph].firstChild!, 0);
+      range.collapse(true);
+      range.getBoundingClientRect = () => ({ left: 30, right: 31, top: 50, bottom: 70, width: 1, height: 20 }) as DOMRect;
+      return range;
+    };
+    const beforeResize = makeCaret(1);
+    const afterResize = makeCaret(2);
+    doc.caretRangeFromPoint = vi.fn(() => beforeResize);
+    const settled = vi.fn();
+    const controller = new ViewportController(iframe, { onPageTurn: settled });
+    controller.applyTypography({ ...baseTypography, layoutMode: 'paginated' }, 'sepia');
+    controller.nextPage();
+    // A new viewport size changes the geometry under the same coordinates.
+    doc.caretRangeFromPoint = vi.fn(() => afterResize);
+    expect(controller.getActiveAnchor()?.quote.exact).toContain('Paragraph 2');
+    expect(settled).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(120);
+    expect(settled.mock.calls[0][0].quote.exact).toContain('Paragraph 2');
   });
 
   it('supports paginated mode page turns and boundaries', () => {

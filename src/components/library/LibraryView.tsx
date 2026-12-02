@@ -1,6 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { createImportWorker } from '../../engine/import-queue';
+import { prepareDialog } from '../../compat/dialog';
+import type { ShelfBook } from './shelf-book';
+import { useShelfWindow } from './useShelfWindow';
+import { ShelfCover } from './ShelfCover';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { LocalBookRecord, ReadingStatus } from '../../types/domain';
+import type { ReadingStatus } from '../../types/domain';
 import type { ShelfTextureFit } from '../../db/database';
 import { shelfTextureStyle } from '../settings/bookshelf-background';
 import { BookRepository } from '../../db/repositories/BookRepository';
@@ -49,14 +54,17 @@ type SortOption = 'lastRead' | 'title' | 'author' | 'progress';
 
 export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = 'local', setupReady, backgroundUrl, textureUrl, textureFit = 'stretch', onChooseLook }) => {
   const slabStyle = textureUrl ? shelfTextureStyle(textureUrl, textureFit) : undefined;
-  const accountBooks = useLiveQuery(() => BookRepository.getAll(userId), [userId]);
-  const books = accountBooks ?? [];
+  const accountBooks = useLiveQuery(() => BookRepository.getShelf(userId), [userId]);
+  const books = useMemo(() => accountBooks ?? [], [accountBooks]);
   const setupKey = `dogear-setup:${userId}`;
   const shelfKey = `dogear-recommendations-bottom:${userId}`;
   const [setupDone, setSetupDone] = useState(() => typeof window !== 'undefined' && localStorage.getItem(setupKey) === 'done');
   const [recommendationsBottom, setRecommendationsBottom] = useState(() =>
     typeof window !== 'undefined' && localStorage.getItem(shelfKey) === 'true');
   const [storageFull, setStorageFull] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const duplicateJob = useRef<AbortController | null>(null);
+  useEffect(() => () => duplicateJob.current?.abort(), []);
   const restoreShelfFocus = useRef(false);
   const focusRecommendationMenu = (summary: HTMLElement | null) => {
     if (summary && restoreShelfFocus.current) {
@@ -94,6 +102,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
   useEffect(() => {
     const dialog = importDialog.current;
     if (!dialog) return;
+    prepareDialog(dialog);
     if (showImport && !dialog.open) dialog.showModal();
     if (!showImport && dialog.open) dialog.close();
   }, [showImport]);
@@ -131,8 +140,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
   }, []);
 
   // Modals & Keyboard states
-  const [editingBook, setEditingBook] = useState<LocalBookRecord | null>(null);
-  const [bookToDelete, setBookToDelete] = useState<LocalBookRecord | null>(null);
+  const [editingBook, setEditingBook] = useState<ShelfBook | null>(null);
+  const [bookToDelete, setBookToDelete] = useState<ShelfBook | null>(null);
   const [undoToast, setUndoToast] = useState<{ id: string; title: string } | null>(null);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [selectedBookIndex, setSelectedBookIndex] = useState<number | null>(null);
@@ -185,7 +194,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
   };
 
   // Filter & sort books
-  const filteredBooks = books.filter((b) => {
+  const filteredBooks = useMemo(() => books.filter((b) => {
     if (b.deletedAt) return false;
 
     // Status filter
@@ -205,10 +214,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     }
 
     return true;
-  });
+  }), [books, statusFilter, searchQuery]);
 
   // Sort books
-  const sortedBooks = [...filteredBooks].sort((a, b) => {
+  const sortedBooks = useMemo(() => [...filteredBooks].sort((a, b) => {
     switch (sortOption) {
       case 'lastRead':
         return new Date(b.lastReadAt || b.updatedAt).getTime() - new Date(a.lastReadAt || a.updatedAt).getTime();
@@ -224,7 +233,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       default:
         return 0;
     }
-  });
+  }), [filteredBooks, sortOption]);
 
   // Desktop Keyboard Shortcuts & Navigation
   useEffect(() => {
@@ -389,55 +398,55 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
     onOpenBook,
   ]);
 
-  // Handle duplicate policy resolution from modal
-  const handleResolveDuplicate = (policy: ImportDuplicatePolicy) => {
-    if (!duplicateData) return;
-
-    const { buffer, fileName, existingBookId } = duplicateData;
-    const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
-
-    const requestId = crypto.randomUUID();
-    worker.onmessage = (e: MessageEvent<ImportWorkerResponse>) => {
-      const res = e.data;
-      if (res.requestId === requestId && res.type === 'IMPORT_SUCCESS') {
+  // One import slot is shared with downloads and the file picker.
+  const handleResolveDuplicate = async (policy: ImportDuplicatePolicy) => {
+    if (!duplicateData || duplicateJob.current) return;
+    const operation = new AbortController();
+    duplicateJob.current = operation;
+    setDuplicateError(null);
+    try {
+      const { buffer, fileName, existingBookId } = duplicateData;
+      const worker = await createImportWorker(operation.signal);
+      const requestId = crypto.randomUUID();
+      const finish = (message?: string) => {
         worker.terminate();
+        duplicateJob.current = null;
         setDuplicateData(null);
-        syncEngine.scheduleDebouncedSync(300);
-      }
-    };
-
-    const req: ImportWorkerRequest = {
-      type: 'IMPORT_EPUB_BUFFER',
-      requestId,
-      userId,
-      fileName,
-      buffer,
-      duplicatePolicy: policy,
-      replaceTargetBookId: policy === 'replace_existing' ? existingBookId : undefined,
-    };
-
-    worker.postMessage(req, [buffer]);
+        if (message) setDuplicateError(message);
+      };
+      worker.onmessage = ({ data }: MessageEvent<ImportWorkerResponse>) => {
+        if (data.requestId !== requestId) return;
+        if (data.type === 'IMPORT_SUCCESS') {
+          finish();
+          syncEngine.scheduleDebouncedSync(300);
+        } else if (data.type === 'IMPORT_ERROR') finish(data.message);
+        else if (data.type === 'DUPLICATE_DETECTED') finish('This book is already in your library.');
+      };
+      worker.onerror = worker.onmessageerror = () => finish('Couldn’t import this EPUB. Please select the file again.');
+      const request: ImportWorkerRequest = {
+        type: 'IMPORT_EPUB_BUFFER', requestId, userId, fileName, buffer, duplicatePolicy: policy,
+        replaceTargetBookId: policy === 'replace_existing' ? existingBookId : undefined,
+      };
+      worker.postMessage(request, [buffer]);
+    } catch (error) {
+      operation.abort();
+      duplicateJob.current = null;
+      if (operation.signal.reason?.name === 'AbortError' && error instanceof DOMException && error.name === 'AbortError') return;
+      setDuplicateData(null);
+      setDuplicateError('Couldn’t import this EPUB. Please select the file again.');
+    }
   };
 
-  // Chunk books into shelf rows of size `columns`
-  const shelfRows: (LocalBookRecord | null)[][] = [];
-  for (let i = 0; i < sortedBooks.length; i += columns) {
-    const row: (LocalBookRecord | null)[] = sortedBooks.slice(i, i + columns);
-    while (row.length < columns) {
-      row.push(null);
-    }
-    shelfRows.push(row);
-  }
-
-  const minimumRows = sortedBooks.length || (!books.length && textureUrl) ? 2 : 0;
-  while (shelfRows.length < minimumRows) {
-    shelfRows.push(new Array(columns).fill(null));
-  }
-
-  const resumeBook = books.reduce<LocalBookRecord | undefined>((latest, book) =>
-    book.readingStatus === 'reading' && book.lastReadAt &&
-      (!latest?.lastReadAt || book.lastReadAt > latest.lastReadAt) ? book : latest,
-  undefined);
+  const rowCount = Math.max(Math.ceil(sortedBooks.length / columns), sortedBooks.length || (!books.length && textureUrl) ? 2 : 0);
+  const windowed = useShelfWindow(isGridView ? rowCount : sortedBooks.length, isGridView ? 300 : 89, `${isGridView}:${columns}`, selectedBookIndex === null ? null : Math.floor(selectedBookIndex / (isGridView ? columns : 1)), userId, selectedBookIndex);
+  const shelfRows = Array.from({ length: isGridView ? windowed.end - windowed.start : 0 }, (_, offset) => {
+    const rowIndex = windowed.start + offset;
+    return { rowIndex, row: Array.from({ length: columns }, (_, column) => sortedBooks[rowIndex * columns + column] ?? null) };
+  });
+  const resumeBook = useMemo(() => books.reduce<ShelfBook | undefined>((latest, book) =>
+    book.readingStatus === 'reading' && book.lastReadAt && (!latest?.lastReadAt || book.lastReadAt > latest.lastReadAt) ? book : latest,
+  undefined), [books]);
+  const counts = useMemo(() => books.reduce((result, book) => { result[book.readingStatus]++; return result; }, { reading: 0, unread: 0, completed: 0 }), [books]);
 
   // Label for active collection
   const collectionLabels = {
@@ -536,7 +545,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       <span>Reading</span>
                     </span>
                     <span className="text-[10px] opacity-70 font-mono">
-                      {books.filter((b) => b.readingStatus === 'reading').length}
+                      {counts.reading}
                     </span>
                   </button>
 
@@ -556,7 +565,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       <span>Unread</span>
                     </span>
                     <span className="text-[10px] opacity-70 font-mono">
-                      {books.filter((b) => b.readingStatus === 'unread').length}
+                      {counts.unread}
                     </span>
                   </button>
 
@@ -576,7 +585,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       <span>Finished</span>
                     </span>
                     <span className="text-[10px] opacity-70 font-mono">
-                      {books.filter((b) => b.readingStatus === 'completed').length}
+                      {counts.completed}
                     </span>
                   </button>
                 </div>
@@ -774,9 +783,11 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       <div className="flex-1 w-full" hidden={needsSetup || checkingLibrary}>
         {isGridView ? (
           /* Multi-tier Skeuomorphic Wooden Bookshelf */
-          <div className="flex flex-col w-full">
-            {shelfRows.map((row, rowIndex) => (
+          <div ref={isGridView ? windowed.ref : undefined} className="flex flex-col w-full">
+            <div aria-hidden="true" style={{ height: windowed.start * windowed.rowHeight }} />
+            {shelfRows.map(({row, rowIndex}) => (
               <div
+                data-shelf-row
                 key={`shelf-row-${rowIndex}`}
                 className="dogear-shelf-row relative w-full flex flex-col justify-end pt-5 pb-0"
               >
@@ -788,7 +799,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       <BookCard
                         key={book.id}
                         book={book}
-                        index={overallIndex}
+                        index={overallIndex % columns}
                         isSelected={selectedBookIndex === overallIndex}
                         isEditMode={isEditMode}
                         onOpen={onOpenBook}
@@ -814,6 +825,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                 <div className="ibooks-shelf-ledge" style={slabStyle} />
               </div>
             ))}
+            <div aria-hidden="true" style={{ height: Math.max(0, rowCount - windowed.end) * windowed.rowHeight }} />
           </div>
         ) : (
           /* Classic Parchment List View */
@@ -838,9 +850,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                 </div>
               </div>
 
-              <div className="divide-y divide-amber-900/10">
-                {sortedBooks.map((book, idx) => (
+              <div ref={!isGridView ? windowed.ref : undefined} className="divide-y divide-amber-900/10">
+                <div aria-hidden="true" style={{ height: windowed.start * windowed.rowHeight }} />
+                {sortedBooks.slice(windowed.start, windowed.end).map((book, offset) => { const idx = windowed.start + offset; return (
                   <div
+                    data-shelf-row
+                    data-selected-book={selectedBookIndex === idx}
+                    tabIndex={0}
+                    onFocus={() => setSelectedBookIndex(idx)}
                     key={book.id}
                     onClick={() => {
                       if (!isEditMode) onOpenBook(book.id);
@@ -873,17 +890,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       )}
 
                       <div className="w-10 h-14 bg-stone-800 rounded-xs shrink-0 overflow-hidden shadow-xs">
-                        {book.coverThumbnail ? (
-                          <img
-                            src={URL.createObjectURL(book.coverThumbnail)}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-amber-900/80 flex items-center justify-center text-[8px] text-amber-200 font-serif text-center p-0.5">
-                            {(book.metadataOverrides.title || book.title).slice(0, 10)}
-                          </div>
-                        )}
+                        <ShelfCover bookId={book.id} title={book.metadataOverrides.title || book.title} />
                       </div>
                       <div className="min-w-0">
                         <h4 className="font-serif font-bold text-sm text-stone-900 truncate">
@@ -979,7 +986,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
                       </div>
                     </div>
                   </div>
-                ))}
+                ); })}
+                <div aria-hidden="true" style={{ height: Math.max(0, sortedBooks.length - windowed.end) * windowed.rowHeight }} />
               </div>
             </div>
           </div>
@@ -1031,6 +1039,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       )}
 
       {/* Duplicate Resolution Modal */}
+      {duplicateError && <p role="alert" className="p-3 text-red-700">{duplicateError}</p>}
       {duplicateData && (
         <DuplicateModal
           isOpen={true}

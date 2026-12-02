@@ -1,5 +1,5 @@
 import type { LayoutMode, TextAnchor, ThemeName, TypographyProfile } from '../types/domain';
-import { rangeToTextAnchor, textAnchorToRange } from './cfi';
+import { getChapterTextIndex, rangeToTextAnchor, textAnchorToRange } from './cfi';
 
 export interface ViewportMetrics {
   currentPage: number;
@@ -45,6 +45,26 @@ export class ViewportController {
     columnStride: 0,
   };
 
+  private pendingRange: Range | null = null;
+  private positionTimer: ReturnType<typeof setTimeout> | null = null;
+
+  public flushPendingPosition(): void {
+    if (this.positionTimer === null) return;
+    clearTimeout(this.positionTimer);
+    this.positionTimer = null;
+    this.recordPageTurnAnchor();
+  }
+
+  private schedulePosition(): void {
+    // Keep DOM endpoints across reflow; serialization and persistence stay deferred.
+    this.pendingRange = this.getVisibleRange();
+    if (this.positionTimer !== null) clearTimeout(this.positionTimer);
+    this.positionTimer = setTimeout(() => {
+      this.positionTimer = null;
+      this.recordPageTurnAnchor();
+    }, 120);
+  }
+
   private columns = 1;
   private pageOffsets = [0];
   private onPageFailure?: () => void;
@@ -67,6 +87,10 @@ export class ViewportController {
   }
 
   public getActiveAnchor(): TextAnchor | null {
+    const doc = this.contentDocument;
+    if (this.pendingRange && doc) {
+      return rangeToTextAnchor(doc, this.pendingRange, this.currentSpineIndex, this.currentSpineIdref);
+    }
     return this.activeAnchor;
   }
 
@@ -397,7 +421,10 @@ export class ViewportController {
     }
     this.metrics = { ...this.metrics, currentPage: result.page };
     this.onMetricsChange?.(this.metrics);
-    if (record) this.recordPageTurnAnchor();
+    if (record) {
+      this.activeAnchor = null;
+      this.schedulePosition();
+    }
     return true;
   }
 
@@ -516,6 +543,12 @@ export class ViewportController {
    */
   public getVisibleAnchor(): TextAnchor | null {
     const doc = this.contentDocument;
+    const range = this.getVisibleRange();
+    return doc && range ? rangeToTextAnchor(doc, range, this.currentSpineIndex, this.currentSpineIdref) : null;
+  }
+
+  private getVisibleRange(): Range | null {
+    const doc = this.contentDocument;
     const win = this.contentWindow;
     if (!doc || !win) return null;
 
@@ -531,9 +564,7 @@ export class ViewportController {
     }
 
     if (!range) {
-      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-      let node = walker.nextNode();
-      while (node) {
+      for (const node of getChapterTextIndex(doc.body).nodes) {
         const parent = node.parentElement;
         if (parent) {
           const candidate = doc.createRange();
@@ -547,16 +578,18 @@ export class ViewportController {
             break;
           }
         }
-        node = walker.nextNode();
       }
     }
 
-    if (!range) return null;
-    return rangeToTextAnchor(doc, range, this.currentSpineIndex, this.currentSpineIdref);
+    return range;
   }
 
   public recordPageTurnAnchor(): void {
-    const anchor = this.getVisibleAnchor();
+    const doc = this.contentDocument;
+    const anchor = this.pendingRange && doc
+      ? rangeToTextAnchor(doc, this.pendingRange, this.currentSpineIndex, this.currentSpineIdref)
+      : this.getVisibleAnchor();
+    this.pendingRange = null;
     if (anchor) {
       this.activeAnchor = anchor;
       // Approximate visible chars on a page

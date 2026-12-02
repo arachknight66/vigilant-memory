@@ -1,17 +1,20 @@
+import './compat/browser';
+import dynamic from 'next/dynamic';
+import { useDeviceProfile } from './performance/use-device-profile';
 import './components/reader/dogear-interior.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PreferenceRepository } from './db/repositories/PreferenceRepository';
 import { db } from './db/database';
-import { LibraryView } from './components/library/LibraryView';
+const LibraryView = dynamic(() => import('./components/library/LibraryView').then(module => module.LibraryView), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
 import { looks, readAppearance, type Appearance } from './components/settings/appearance';
 import { useImageUrl } from './components/settings/bookshelf-background';
-import { SettingsView } from './components/settings/SettingsView';
-import { ProfileView } from './components/profile/ProfileView';
-import { ReaderShell } from './components/reader/ReaderShell';
-import { LandingPage } from './components/landing/LandingPage';
-import { AuthPage } from './components/auth/AuthPage';
-import { NotFoundPage } from './components/error/NotFoundPage';
+const SettingsView = dynamic(() => import('./components/settings/SettingsView').then(module => module.SettingsView), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const ProfileView = dynamic(() => import('./components/profile/ProfileView').then(module => module.ProfileView), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const ReaderShell = dynamic(() => import('./components/reader/ReaderShell').then(module => module.ReaderShell), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const LandingPage = dynamic(() => import('./components/landing/LandingPage').then(module => module.LandingPage), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const AuthPage = dynamic(() => import('./components/auth/AuthPage').then(module => module.AuthPage), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const NotFoundPage = dynamic(() => import('./components/error/NotFoundPage').then(module => module.NotFoundPage), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
 import { getSupabaseClient } from './sync/supabase-client';
 import { syncEngine } from './sync/sync-engine';
 import { upgradeGuestToAuthenticatedUser } from './sync/guest-upgrade';
@@ -29,7 +32,14 @@ export type MainTab = 'library' | 'settings' | 'profile';
 export type AppView = 'app' | 'landing' | 'auth' | '404';
 
 export const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<AppView>('landing');
+  const quality = useDeviceProfile();
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    if (typeof window === 'undefined') return 'landing';
+    const hash = window.location.hash;
+    if (/^#(?:library|settings|profile)$/.test(hash)) return 'app';
+    if (/^#(?:auth|signin|signup|register)$/.test(hash)) return 'auth';
+    return 'landing';
+  });
   const [isSignUpMode, setIsSignUpMode] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<MainTab>('library');
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
@@ -71,6 +81,12 @@ export const App: React.FC = () => {
   // Initialize sync engine & background listeners
   useEffect(() => syncEngine.init(), []);
 
+  useEffect(() => {
+    if (quality !== 'full' || currentView !== 'app' || activeBookId) return;
+    const timer = setTimeout(() => { void import('./components/reader/ReaderShell'); }, 2000);
+    return () => clearTimeout(timer);
+  }, [quality, currentView, activeBookId]);
+
   // Check Supabase authentication session
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -108,27 +124,50 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Register service worker and listen for background updates
+  const swRegistration = useRef<ServiceWorkerRegistration | null>(null);
+  const applyingUpdate = useRef(false);
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
-        console.warn('Service Worker registration skipped:', err);
-      });
-
-      navigator.serviceWorker.ready.then((registration) => {
-        registration.addEventListener('updatefound', () => {
-          const newWorker = registration.installing;
-          if (newWorker) {
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                setSwUpdateAvailable(true);
-              }
-            });
-          }
-        });
-      });
-    }
+    if (!('serviceWorker' in navigator)) return;
+    let disposed = false;
+    let cleanupWorker = () => {};
+    const controllerChanged = () => {
+      if (applyingUpdate.current) window.location.reload();
+    };
+    const watch = (registration: ServiceWorkerRegistration) => {
+      const worker = registration.installing;
+      if (!worker) return;
+      const installed = () => {
+        if (!disposed && worker.state === 'installed' && navigator.serviceWorker.controller) setSwUpdateAvailable(true);
+      };
+      worker.addEventListener('statechange', installed);
+      cleanupWorker = () => worker.removeEventListener('statechange', installed);
+    };
+    let cleanupRegistration = () => {};
+    navigator.serviceWorker.addEventListener('controllerchange', controllerChanged);
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(registration => {
+      if (disposed) return;
+      swRegistration.current = registration;
+      if (registration.waiting) setSwUpdateAvailable(true);
+      const update = () => { cleanupWorker(); watch(registration); };
+      registration.addEventListener('updatefound', update);
+      watch(registration);
+      cleanupRegistration = () => registration.removeEventListener('updatefound', update);
+    }).catch(error => console.warn('Offline setup unavailable:', error));
+    return () => {
+      disposed = true;
+      cleanupWorker();
+      cleanupRegistration();
+      navigator.serviceWorker.removeEventListener('controllerchange', controllerChanged);
+    };
   }, []);
+
+  const applyUpdate = () => {
+    if (activeBookId) return;
+    const waiting = swRegistration.current?.waiting;
+    if (!waiting) { void swRegistration.current?.update(); return; }
+    applyingUpdate.current = true;
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+  };
 
   // Ensure persistent device ID
   useEffect(() => {
@@ -212,18 +251,6 @@ export const App: React.FC = () => {
       document.documentElement.classList.remove('dark');
     }
   }, [preferences?.theme]);
-
-  // First installation claims the page without an update to announce.
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
-    let wasControlled = Boolean(navigator.serviceWorker.controller);
-    const handleControllerChange = () => {
-      if (wasControlled) setSwUpdateAvailable(true);
-      wasControlled = Boolean(navigator.serviceWorker.controller);
-    };
-    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
-    return () => navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
-  }, []);
 
   // Global Desktop Keyboard Shortcuts for Main Tabs
   useEffect(() => {
@@ -594,9 +621,9 @@ export const App: React.FC = () => {
       {swUpdateAvailable && (
         <div className="fixed bottom-16 sm:bottom-6 right-6 z-50 p-4 bg-amber-600 text-white rounded-2xl shadow-2xl flex items-center gap-3 text-xs animate-in slide-in-from-bottom-3">
           <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
-          <span>New version available!</span>
+          <span>Update available — Reload to apply</span>
           <button
-            onClick={() => window.location.reload()}
+            onClick={applyUpdate}
             className="px-2.5 py-1 bg-white text-amber-700 font-semibold rounded-lg shadow-xs hover:bg-stone-100 transition"
           >
             Reload

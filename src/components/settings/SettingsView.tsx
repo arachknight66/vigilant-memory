@@ -1,3 +1,6 @@
+import { db } from '../../db/database';
+import { saveVisualQuality, type VisualQuality } from '../../performance/device-profile';
+import dynamic from 'next/dynamic';
 import { READING_SOUNDS_AVAILABLE, readingSoundsEnabled, setReadingSoundsEnabled } from '../../audio/reader-sounds';
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -5,7 +8,9 @@ import type { ThemeName } from '../../types/domain';
 import { PreferenceRepository } from '../../db/repositories/PreferenceRepository';
 import { SyncAccountPanel } from './SyncAccountPanel';
 import { StorageQuotaPanel } from './StorageQuotaPanel';
-import { BackupRestorePanel } from './BackupRestorePanel';
+const BackupRestorePanel = dynamic(() => import('./BackupRestorePanel').then(module => module.BackupRestorePanel), {
+  loading: () => <section><h3>Library backups</h3><p role="status">Loading backups…</p></section>,
+});
 import { syncEngine } from '../../sync/sync-engine';
 import type { ShelfTextureFit } from '../../db/database';
 import { shelfTextureStyle, updateBookshelfImages } from './bookshelf-background';
@@ -25,6 +30,8 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroundUrl, textureUrl, textureFit = 'stretch', userId = 'local', appearance, onAppearanceChange }) => {
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
+  const devicePreference = useLiveQuery(() => db.device_preferences.get('this-device'));
+  const [qualityError, setQualityError] = React.useState(false);
   const [soundsEnabled, setSoundsEnabled] = React.useState(readingSoundsEnabled);
   const [themeError, setThemeError] = React.useState(false);
   const [textureFitError, setTextureFitError] = React.useState(false);
@@ -48,6 +55,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroun
           Make Dogear feel right for you and manage your library.
         </p>
       </div>
+
+      <section className="rounded-2xl border border-stone-300 dark:border-stone-700 p-5 space-y-2">
+        <label htmlFor="visual-quality" className="block font-semibold">Visual quality</label>
+        <p className="text-sm text-stone-600 dark:text-stone-300">Keep every reading tool. Light visuals use simpler effects to help older phones stay responsive.</p>
+        <select id="visual-quality" value={devicePreference?.visualQuality ?? 'auto'}
+          className="min-h-11 rounded-lg border border-stone-400 bg-transparent px-3"
+          onChange={(event) => {
+            setQualityError(false);
+            void saveVisualQuality(event.target.value as VisualQuality).catch(() => setQualityError(true));
+          }}>
+          <option value="auto">Automatic</option>
+          <option value="full">Full</option>
+          <option value="light">Light</option>
+        </select>
+        <p className="text-xs">Saved on this device only.</p>
+        {qualityError && <p role="alert">Couldn’t save visual quality. Please try again.</p>}
+      </section>
 
       <AppearanceControls appearance={appearance ?? readAppearance(userId)}
         paper={currentTheme} backgroundUrl={backgroundUrl} onChange={onAppearanceChange ?? (() => {})} onPaper={handleThemeChange} />

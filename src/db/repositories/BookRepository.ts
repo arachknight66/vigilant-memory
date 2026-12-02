@@ -1,8 +1,21 @@
+import { projectShelfBook, type ShelfBook } from '../../components/library/shelf-book';
 import { db } from '../database';
 import { getDefaultHlc } from '../../sync/hlc';
 import type { LocalBookRecord, MetadataOverrides, ReadingStatus } from '../../types/domain';
 
 export class BookRepository {
+  public static async getShelf(userId: string = 'local', includeDeleted = false): Promise<ShelfBook[]> {
+    const books: ShelfBook[] = [];
+    await db.books.where('userId').equals(userId).each(book => {
+      if (includeDeleted || !book.deletedAt) books.push(projectShelfBook(book));
+    });
+    return books;
+  }
+
+  public static async getCover(bookId: string): Promise<Blob | null> {
+    return (await db.books.get(bookId))?.coverThumbnail ?? null;
+  }
+
   public static async getById(bookId: string): Promise<LocalBookRecord | undefined> {
     return db.books.get(bookId);
   }

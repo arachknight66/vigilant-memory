@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
   --bg-surface: #FAF8F5;
@@ -918,3 +920,60 @@ button, [role="button"], .tab, .chip, nav {
   }
 }
 
+
+/* Adaptive effects never change book typography, images or the reading layout. */
+[data-visual-quality='light'] .apple-glass,
+[data-visual-quality='light'] .apple-floating-panel,
+[data-visual-quality='light'] [class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--bg-elevated) !important;
+}
+[data-visual-quality='light'] .animate-popover,
+[data-visual-quality='light'] .animate-modal,
+[data-visual-quality='light'] .animate-card,
+[data-visual-quality='light'] .animate-card-rise,
+[data-visual-quality='light'] .animate-drawer-bottom,
+[data-visual-quality='light'] .animate-drawer-right,
+[data-visual-quality='light'] .vm-landing-demo {
+  animation: none !important;
+  filter: none !important;
+}
+[data-visual-quality='light'] .transition-all { transition-property: transform, opacity !important; }
+[data-visual-quality='light'] .ibooks-sidebar { box-shadow: none; }
+[data-visual-quality='light'] .dogear-shelf-row .ibooks-shelf-surface,
+[data-visual-quality='light'] .dogear-shelf-row .ibooks-shelf-ledge { box-shadow: none; }
+[data-app-hidden='true'] *, [data-app-hidden='true'] *::before, [data-app-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* dvh and container-query fallbacks for Safari 14. */
+@supports not (height: 100dvh) {
+  .h-dvh { height: 100vh; }
+  .min-h-dvh { min-height: 100vh; }
+  .dogear-import-dialog { max-height: calc(100vh - 2rem); }
+  .dogear-auth-page { min-height: 100vh; }
+}
+@supports not (container-type: inline-size) {
+  @media (max-width: 700px) {
+    .dogear-activity-calendar { grid-template-columns: repeat(var(--band-weeks), minmax(0, 1fr)); grid-template-rows: 1.2rem repeat(7, auto) .5rem 1.2rem repeat(7, auto); }
+    .dogear-activity-calendar > * { grid-column: var(--band-week); grid-row: var(--band-row); }
+    .dogear-activity-month { justify-self: var(--band-label-align); }
+  }
+}
+@supports not (aspect-ratio: 1) {
+  .ibooks-book-item { height: 10.5rem; }
+  .dogear-activity-calendar button { height: 0; padding-bottom: 100%; }
+  .dogear-profile-monogram { height: clamp(3rem, 10vw, 4.5rem); }
+  .dogear-recommendations img { height: 12rem; }
+  .dogear-journal-feature img, .dogear-journal-feature .dogear-journal-cloth { height: clamp(5.25rem, 18vw, 9rem); }
+  .dogear-journal-book img, .dogear-journal-book .dogear-journal-cloth { height: 12rem; }
+  .vm-landing-cover { min-height: 12rem; }
+  @media (min-width: 640px) { .ibooks-book-item { height: 12.75rem; } }
+  @media (min-width: 768px) { .ibooks-book-item { height: 14.25rem; } }
+  @media (min-width: 1024px) { .ibooks-book-item { height: 15.75rem; } }
+}
+.dogear-import-dialog + .backdrop { background: rgba(28, 25, 23, .5); }

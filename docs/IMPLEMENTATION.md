@@ -1,5 +1,7 @@
 # Detailed Implementation Specification (`docs/IMPLEMENTATION.md`)
 
+> Production-build amendment (2026-11-30): retain Next.js static export, target Chrome 90/Safari 14, and use Tailwind 3.4 plus classic workers. See [PERFORMANCE.md](PERFORMANCE.md) for the active build, adaptive rendering, offline caching, and verification requirements. Earlier Vite configuration examples below are reference material.
+
 This document provides the concrete implementation blueprint—exact dependency versions, Vite/Workbox configuration, core algorithmic implementations for UUID v5 identity, EPUB CFI generation/resolution, Service Worker `/epub-res/` streaming, CSS multi-column geometry, and non-mutating CSS Custom Highlight rendering—so coding agents can execute Milestones 1 through 6 without ambiguity.
 
 ---

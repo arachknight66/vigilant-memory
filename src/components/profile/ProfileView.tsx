@@ -5,8 +5,9 @@ import { db } from '../../db/database';
 import { SessionRepository } from '../../db/repositories/SessionRepository';
 import { ReadingActivity } from './ReadingActivity';
 import { PreferenceRepository } from '../../db/repositories/PreferenceRepository';
-import { useImageUrl } from '../settings/bookshelf-background';
-import type { LocalBookRecord } from '../../types/domain';
+import type { ShelfBook } from '../library/shelf-book';
+import { BookRepository } from '../../db/repositories/BookRepository';
+import { useShelfCover } from '../library/ShelfCover';
 import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 
 interface ProfileViewProps {
@@ -17,13 +18,13 @@ interface ProfileViewProps {
 }
 
 function JournalBook({ book, onOpen, featured = false }: {
-  book: LocalBookRecord;
+  book: ShelfBook;
   onOpen: () => void;
   featured?: boolean;
 }) {
   const title = book.metadataOverrides.title || book.title;
   const author = book.metadataOverrides.author || book.author;
-  const cover = useImageUrl(book.coverThumbnail ?? undefined);
+  const cover = useShelfCover(book.id);
   return (
     <button className={featured ? 'dogear-journal-feature' : 'dogear-journal-book'} type="button" onClick={onOpen}>
       {cover ? <img src={cover} alt="" /> : <span className="dogear-journal-cloth" aria-hidden="true">{title}</span>}
@@ -41,8 +42,7 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
   const nameKey = userId === 'local' ? '__vm_reader_name' : `__vm_reader_name:${userId}`;
   const [name, setName] = useState(() => typeof window === 'undefined' ? '' : (localStorage.getItem(nameKey) ?? ''));
   const [draft, setDraft] = useState<string | null>(null);
-  const books = useLiveQuery(() => db.books.where('userId').equals(userId)
-    .filter((book) => !book.deletedAt).toArray(), [userId]);
+  const books = useLiveQuery(() => BookRepository.getShelf(userId), [userId]);
   const sessions = useLiveQuery(() => SessionRepository.getSessionsForUser(userId), [userId]);
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
   const goal = preferences?.dailyGoalMinutes ?? 10;

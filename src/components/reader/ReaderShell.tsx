@@ -5,6 +5,7 @@ import { db } from '../../db/database';
 import type { HighlightColor, TextAnchor, ThemeName, TypographyProfile } from '../../types/domain';
 import { useReaderUIStore } from '../../stores/useReaderUIStore';
 import { NavigationBackStack, type BackStackEntry } from '../../engine/footnotes';
+import { offsetToGlobalLocation } from '../../engine/locations';
 import { ReadingHeartbeatTracker } from '../../engine/heartbeat';
 import { ReadingStateRepository } from '../../db/repositories/ReadingStateRepository';
 import { AnnotationRepository } from '../../db/repositories/AnnotationRepository';
@@ -114,6 +115,9 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     Math.max(0, Math.round((currentGlobalLocation / totalLocations) * 100)),
   );
 
+  const sessionLocation = useRef(currentGlobalLocation);
+  sessionLocation.current = currentGlobalLocation;
+
   // Initialize reading position and heartbeat tracker
   useEffect(() => {
     if (!book) return;
@@ -126,6 +130,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     }
 
     // Start reading heartbeat
+    const sessionStartLocation = currentGlobalLocation;
     const tracker = new ReadingHeartbeatTracker();
     heartbeatRef.current = tracker;
 
@@ -158,8 +163,8 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
           book.userId,
           book.id,
           deviceId,
-          currentGlobalLocation,
-          currentGlobalLocation,
+          sessionStartLocation,
+          sessionLocation.current,
         );
         if (session) {
           SessionRepository.recordSession(session).catch(console.error);
@@ -175,6 +180,10 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
 
       heartbeatRef.current?.onPageSettled(visibleChars);
 
+      const position = offsetToGlobalLocation(anchor.spineIndex, anchor.startCharOffset, book.locationMap);
+      sessionLocation.current = position.globalLocation;
+      const href = book.spine[anchor.spineIndex]?.href;
+      const positionChapterTitle = book.toc.find((item) => href && item.href.includes(href))?.label || book.title;
       const deviceId = localStorage.getItem('__vm_device_id') || 'browser';
       ReadingStateRepository.savePosition({
         userId: book.userId,
@@ -182,12 +191,12 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         deviceId,
         deviceName: navigator.userAgent.includes('Mobile') ? 'Mobile Web' : 'Desktop Browser',
         anchor,
-        globalLocation: currentGlobalLocation,
-        progressPercentage,
-        chapterTitle,
+        globalLocation: position.globalLocation,
+        progressPercentage: position.progressPercentage,
+        chapterTitle: positionChapterTitle,
       }).catch(console.error);
     },
-    [book, currentGlobalLocation, progressPercentage, chapterTitle],
+    [book],
   );
 
   // Check if current page is bookmarked
@@ -215,13 +224,8 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         await AnnotationRepository.delete(existing.id);
       }
     } else {
-      const anchor: TextAnchor = targetAnchor || {
-        cfi: `/6/${(currentSpineIndex + 1) * 2}!/4/2`,
-        spineIndex: currentSpineIndex,
-        startCharOffset: 0,
-        endCharOffset: 0,
-        quote: { exact: chapterTitle, prefix: '', suffix: '' },
-      };
+      const anchor = viewportRef.current?.getVisibleAnchor() ?? targetAnchor;
+      if (!anchor) return;
 
       await AnnotationRepository.create({
         userId: book.userId,
@@ -251,7 +255,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     if (targetIdx !== -1) {
       // Push current location onto back-stack
       const currentEntry: BackStackEntry = {
-        anchor: targetAnchor || {
+        anchor: (viewportRef.current?.getVisibleAnchor() ?? targetAnchor) || {
           cfi: '',
           spineIndex: currentSpineIndex,
           startCharOffset: 0,
@@ -279,7 +283,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
   // Back-Stack navigation
   const handlePopBack = () => {
     const currentEntry: BackStackEntry = {
-      anchor: targetAnchor || {
+      anchor: (viewportRef.current?.getVisibleAnchor() ?? targetAnchor) || {
         cfi: '',
         spineIndex: currentSpineIndex,
         startCharOffset: 0,
@@ -299,7 +303,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
 
   const handlePopForward = () => {
     const currentEntry: BackStackEntry = {
-      anchor: targetAnchor || {
+      anchor: (viewportRef.current?.getVisibleAnchor() ?? targetAnchor) || {
         cfi: '',
         spineIndex: currentSpineIndex,
         startCharOffset: 0,
@@ -326,7 +330,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
     if (targetSpine) {
       // Push back-stack
       backStackRef.current.push({
-        anchor: targetAnchor || {
+        anchor: (viewportRef.current?.getVisibleAnchor() ?? targetAnchor) || {
           cfi: '',
           spineIndex: currentSpineIndex,
           startCharOffset: 0,
@@ -429,6 +433,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
           } else if (activeDrawer !== 'none' || selectionToolbar || dictionaryPopover || activeFootnote) {
             closeAllDrawersAndPopovers();
           } else {
+            viewportRef.current?.flushPosition();
             onExit();
           }
           break;
@@ -542,7 +547,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         isChromeVisible={isChromeVisible}
         isBookmarked={isBookmarked}
         activeDrawer={activeDrawer}
-        onBackToLibrary={onExit}
+        onBackToLibrary={() => { viewportRef.current?.flushPosition(); onExit(); }}
         onToggleBookmark={handleToggleBookmark}
         onOpenDrawer={setActiveDrawer}
       />
@@ -554,7 +559,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
             remoteState={whispersyncPrompt.remoteState}
             onJump={() => {
               backStackRef.current.push({
-                anchor: targetAnchor || {
+                anchor: (viewportRef.current?.getVisibleAnchor() ?? targetAnchor) || {
                   cfi: '',
                   spineIndex: currentSpineIndex,
                   startCharOffset: 0,
@@ -683,7 +688,7 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
       )}
 
       {/* Drawers */}
-      <TypographyDrawer
+      {activeDrawer === 'typography' && <TypographyDrawer
         isOpen={activeDrawer === 'typography'}
         theme={theme}
         typography={currentTypography}
@@ -694,17 +699,17 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
         onTypographyChange={(newTypo) => {
           PreferenceRepository.updateTypography(book.userId, isDesktop, newTypo).catch(console.error);
         }}
-      />
+      />}
 
-      <TocDrawer
+      {activeDrawer === 'toc' && <TocDrawer
         isOpen={activeDrawer === 'toc'}
         toc={book.toc}
         currentChapterHref={chapterPath}
         onSelectChapter={handleInternalLink}
         onClose={() => setActiveDrawer('none')}
-      />
+      />}
 
-      <AnnotationsDrawer
+      {activeDrawer === 'annotations' && <AnnotationsDrawer
         isOpen={activeDrawer === 'annotations'}
         bookTitle={book.title}
         annotations={annotations}
@@ -717,20 +722,20 @@ export const ReaderShell: React.FC<ReaderShellProps> = ({ bookId, initialAnchor,
           AnnotationRepository.delete(id).catch(console.error);
         }}
         onClose={() => setActiveDrawer('none')}
-      />
+      />}
 
-      <SearchDrawer
+      {activeDrawer === 'search' && <SearchDrawer
         isOpen={activeDrawer === 'search'}
         bookId={book.id}
         onSelectHit={handleSelectSearchHit}
         onClose={() => setActiveDrawer('none')}
-      />
+      />}
 
-      <KeyboardShortcutsModal
+      {showShortcuts && <KeyboardShortcutsModal
         isOpen={showShortcuts}
         onClose={() => setShowShortcuts(false)}
         context="reader"
-      />
+      />}
     </div>
   );
 };

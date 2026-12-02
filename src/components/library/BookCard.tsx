@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import type { LocalBookRecord, ReadingStatus } from '../../types/domain';
+import type { ShelfBook } from './shelf-book';
+import { useShelfCover } from './ShelfCover';
+import React, { useState } from 'react';
+import type { ReadingStatus } from '../../types/domain';
 import { BookOpen, CheckCircle, Clock, MoreVertical, Trash2, Edit3, Cloud } from 'lucide-react';
 
 interface BookCardProps {
-  book: LocalBookRecord;
+  book: ShelfBook;
   index?: number;
   isSelected?: boolean;
   isEditMode?: boolean;
   onOpen: (bookId: string) => void;
-  onEditMetadata: (book: LocalBookRecord) => void;
+  onEditMetadata: (book: ShelfBook) => void;
   onStatusChange: (bookId: string, status: ReadingStatus) => void;
   onDelete: (bookId: string) => void;
   onSelect?: () => void;
@@ -70,22 +72,8 @@ export const BookCard: React.FC<BookCardProps> = ({
   onDelete,
   onSelect,
 }) => {
-  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const coverUrl = useShelfCover(book.id);
   const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    if (!book.coverThumbnail) {
-      setCoverUrl(null);
-      return;
-    }
-
-    const url = URL.createObjectURL(book.coverThumbnail);
-    setCoverUrl(url);
-
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [book.coverThumbnail]);
 
   const displayTitle = book.metadataOverrides.title || book.title;
   const displayAuthor = book.metadataOverrides.author || book.author;
@@ -105,6 +93,7 @@ export const BookCard: React.FC<BookCardProps> = ({
       {/* Physical Book Item */}
       <div
         tabIndex={0}
+        data-selected-book={isSelected}
         onClick={() => {
           if (!isEditMode) onOpen(book.id);
         }}
@@ -169,6 +158,7 @@ export const BookCard: React.FC<BookCardProps> = ({
           <div className="relative w-full h-full rounded-[3px] overflow-hidden bg-stone-900">
             <img
               src={coverUrl}
+              loading="lazy" decoding="async"
               alt={displayTitle}
               className="w-full h-full object-cover"
             />

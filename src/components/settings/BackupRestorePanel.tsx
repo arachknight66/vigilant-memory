@@ -1,17 +1,25 @@
+import { BookRepository } from '../../db/repositories/BookRepository';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
 import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
 import React, { useState, useRef } from 'react';
-import { BackupRestoreService } from '../../db/backup';
+import { BackupClient } from '../../db/backup-client';
 import { Archive, Download, Upload, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 
 export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'local' }) => {
-  const activeBooks = useLiveQuery(() => db.books.where('userId').equals(userId).filter((book) => !book.deletedAt).toArray(), [userId]) ?? [];
+  const activeBooks = useLiveQuery(() => BookRepository.getShelf(userId), [userId]) ?? [];
   const annotations = useLiveQuery(() => db.annotations.where('userId').equals(userId).filter((note) => !note.deletedAt).toArray(), [userId]) ?? [];
 
   const [exporting, setExporting] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+
+  const client = useRef<BackupClient | null>(null);
+  const runBackup = (request: Parameters<BackupClient['run']>[0]) => {
+    client.current ??= new BackupClient();
+    return client.current.run(request);
+  };
+  React.useEffect(() => () => client.current?.dispose(), []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -19,8 +27,9 @@ export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'lo
     setExporting(true);
     setMessage(null);
     try {
-      const jsonStr = await BackupRestoreService.exportJsonSnapshot();
-      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const result = await runBackup({ type: 'EXPORT_JSON', userId });
+      if (result.type !== 'EXPORT') throw new Error('Unexpected backup response.');
+      const blob = result.blob;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -39,8 +48,9 @@ export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'lo
     setExporting(true);
     setMessage(null);
     try {
-      const zipBytes = await BackupRestoreService.exportFullZipArchive();
-      const blob = new Blob([zipBytes as BlobPart], { type: 'application/zip' });
+      const result = await runBackup({ type: 'EXPORT_ZIP', userId });
+      if (result.type !== 'EXPORT') throw new Error('Unexpected backup response.');
+      const blob = result.blob;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -64,7 +74,9 @@ export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'lo
 
     try {
       const buffer = await file.arrayBuffer();
-      const res = await BackupRestoreService.restoreBackup(buffer);
+      const result = await runBackup({ type: 'RESTORE', buffer });
+      if (result.type !== 'RESTORE') throw new Error('Unexpected restore response.');
+      const res = result.stats;
       setMessage({
         text: `Restore complete: ${res.restoredBooks} books, ${res.restoredAnnotations} annotations, and ${res.restoredVocabulary} vocabulary items restored!`,
       });

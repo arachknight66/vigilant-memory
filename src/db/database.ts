@@ -20,6 +20,7 @@ import type {
 export type ShelfTextureFit = 'stretch' | 'cover' | 'tile';
 
 export class VigilantMemoryDB extends Dexie {
+  device_preferences!: Table<{ id: string; visualQuality: 'auto' | 'full' | 'light' }, string>;
   bookshelf_backgrounds!: Table<{ userId: string; image?: Blob; texture?: Blob; textureFit?: ShelfTextureFit }, string>;
   books!: Table<LocalBookRecord, string>;
   book_resources!: Table<BookResourceRecord, [string, string]>;
@@ -87,6 +88,7 @@ export class VigilantMemoryDB extends Dexie {
       sync_cursors: 'key',
     });
     this.version(2).stores({ bookshelf_backgrounds: 'userId' });
+    this.version(3).stores({ device_preferences: 'id' });
   }
 }
 

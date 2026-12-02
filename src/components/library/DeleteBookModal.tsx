@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import type { LocalBookRecord } from '../../types/domain';
+import type { ShelfBook } from './shelf-book';
 import { Trash2, X, ShieldCheck } from 'lucide-react';
 
 interface DeleteBookModalProps {
-  book: LocalBookRecord | null;
+  book: ShelfBook | null;
   isOpen: boolean;
   onConfirm: (bookId: string, permanent: boolean) => void;
   onCancel: () => void;

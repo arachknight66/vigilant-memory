@@ -1,3 +1,4 @@
+import { BookRepository } from '../../db/repositories/BookRepository';
 import React, { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
@@ -13,7 +14,7 @@ interface StorageQuotaPanelProps {
 export const StorageQuotaPanel: React.FC<StorageQuotaPanelProps> = ({ userId = 'local' }) => {
   const allBooks =
     useLiveQuery(
-      () => db.books.where('userId').equals(userId).toArray(),
+      () => BookRepository.getShelf(userId, true),
       [userId],
     ) || [];
   const books = allBooks.filter((book) => !book.deletedAt);

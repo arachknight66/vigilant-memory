@@ -1,4 +1,5 @@
 /// <reference lib="webworker" />
+import '../compat/polyfills';
 import { EpubImportError, USER_FACING_ERROR_MESSAGES, type EpubErrorCode } from '../engine/errors';
 import { importEpubBuffer, type ImportDuplicatePolicy } from '../engine/importer';
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BookSearchEngine, type SearchHit } from '../../engine/search-engine';
+import type { SearchHit } from '../../engine/search-engine';
+import { SearchClient } from '../../engine/search-client';
 import { Search, X, Loader2, ArrowUpRight } from 'lucide-react';
 
 interface SearchDrawerProps {
@@ -19,54 +20,60 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
   const [results, setResults] = useState<SearchHit[]>([]);
   const [isIndexing, setIsIndexing] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const engineRef = useRef<BookSearchEngine | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const clientRef = useRef<SearchClient | null>(null);
 
-  // Initialize engine on open or bookId change
   useEffect(() => {
     if (!isOpen) return;
-
     let active = true;
+    setResults([]);
+    setError(null);
+    setIsSearching(false);
     setIsIndexing(true);
-
-    const engine = new BookSearchEngine(bookId);
-    engineRef.current = engine;
-
-    engine
-      .buildIndex()
-      .then(() => {
+    let client: SearchClient;
+    try {
+      client = new SearchClient();
+      clientRef.current = client;
+      void client.warmup(bookId).then(() => {
         if (active) setIsIndexing(false);
-      })
-      .catch((err) => {
-        console.error('Failed to build search index:', err);
-        if (active) setIsIndexing(false);
+      }).catch((err: Error) => {
+        if (active) { setError(err.message); setIsIndexing(false); }
       });
-
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Search unavailable');
+      setIsIndexing(false);
+    }
     return () => {
       active = false;
+      clientRef.current = null;
+      client?.dispose();
     };
-  }, [isOpen, bookId]);
+  }, [isOpen, bookId, retry]);
 
-  // Debounced search
   useEffect(() => {
-    if (!engineRef.current || isIndexing || !query.trim()) {
+    if (!isOpen || !clientRef.current || isIndexing || error || !query.trim()) {
       setResults([]);
+      setIsSearching(false);
       return;
     }
-
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const hits = await engineRef.current!.search(query.trim(), 40);
-        setResults(hits);
-      } catch (err) {
-        console.error('Search error:', err);
-      } finally {
-        setIsSearching(false);
-      }
+    let active = true;
+    const client = clientRef.current;
+    setResults([]);
+    setIsSearching(true);
+    const timer = setTimeout(() => {
+      void client.queryBook(bookId, query.trim(), 40).then(hits => {
+        if (active) setResults(hits);
+      }).catch((err: Error) => {
+        if (active && err.name !== 'AbortError') setError(err.message);
+      }).finally(() => { if (active) setIsSearching(false); });
     }, 200);
-
-    return () => clearTimeout(timer);
-  }, [query, isIndexing]);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      client.cancel();
+    };
+  }, [isOpen, bookId, query, isIndexing, error]);
 
   if (!isOpen) return null;
 
@@ -126,7 +133,12 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
 
         {/* Results List */}
         <div className="flex-1 overflow-y-auto p-4">
-          {isIndexing ? (
+          {error ? (
+            <div role="alert" className="py-12 text-center text-stone-500 text-xs space-y-3">
+              <p>Search unavailable: {error}</p>
+              <button onClick={() => setRetry(value => value + 1)} className="text-amber-700 underline">Retry search</button>
+            </div>
+          ) : isIndexing ? (
             <div className="py-12 flex flex-col items-center justify-center text-stone-400 text-xs gap-2">
               <Loader2 className="w-5 h-5 animate-spin text-amber-600" />
               <span>Indexing book for instant offline search...</span>

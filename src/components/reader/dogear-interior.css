@@ -353,7 +353,7 @@
 .dogear-primary-action { background: var(--dogear-accent, #804b52); color: #fff7ec; font-weight: 600; }
 .dogear-text-action { text-decoration: underline; text-underline-offset: .2em; }
 .dogear-auth-confirm {
-  display: grid; min-height: 100dvh; place-items: center; padding: 1rem; background: #e5d7bf;
+  display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; padding: 1rem; background: #e5d7bf;
 }
 .dogear-auth-confirm section { width: min(100%, 32rem); }
 .dogear-recommendations, .dogear-storage-notice {
@@ -404,9 +404,9 @@
 .dogear-activity-date button { min-width: 44px; font-size: 1.4rem; text-decoration: none; }
 .dogear-activity-date button:disabled { opacity: .35; }
 .dogear-activity-calendar button { background: var(--dogear-paper-edge); border: 1px solid var(--dogear-rule); border-radius: 3px; }
-.dogear-activity-calendar button[data-level='1'] { background: color-mix(in srgb, var(--dogear-accent) 35%, var(--dogear-paper)); }
-.dogear-activity-calendar button[data-level='2'] { background: color-mix(in srgb, var(--dogear-accent) 58%, var(--dogear-paper)); }
-.dogear-activity-calendar button[data-level='3'] { background: color-mix(in srgb, var(--dogear-accent) 80%, var(--dogear-paper)); }
+.dogear-activity-calendar button[data-level='1'] { background: #d8cbb9; background: color-mix(in srgb, var(--dogear-accent) 35%, var(--dogear-paper)); }
+.dogear-activity-calendar button[data-level='2'] { background: #b99b85; background: color-mix(in srgb, var(--dogear-accent) 58%, var(--dogear-paper)); }
+.dogear-activity-calendar button[data-level='3'] { background: #99735d; background: color-mix(in srgb, var(--dogear-accent) 80%, var(--dogear-paper)); }
 .dogear-activity-calendar button[data-level='4'] { background: var(--dogear-accent); }
 .dogear-activity-calendar button[aria-pressed='true'] { outline: 2px solid var(--dogear-ink); }
 .dogear-activity dl { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-block: .8rem; }
@@ -440,6 +440,7 @@
   gap: clamp(1rem, 4vw, 3rem);
   border-radius: 1.4rem;
   border: 0;
+  background: var(--dogear-paper-edge);
   background: radial-gradient(ellipse at 8% 15%, color-mix(in srgb, var(--dogear-accent-soft) 46%, transparent), transparent 65%),
     repeating-linear-gradient(120deg, #85635710 0 1px, transparent 1px 6px), var(--dogear-paper-edge);
   box-shadow: none;

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import type { LocalBookRecord, ReadingStatus } from '../../types/domain';
+import type { ReadingStatus } from '../../types/domain';
+import type { ShelfBook } from './shelf-book';
 import { BookRepository } from '../../db/repositories/BookRepository';
 import { Edit3, X, Save } from 'lucide-react';
 
 interface MetadataModalProps {
-  book: LocalBookRecord | null;
+  book: ShelfBook | null;
   onClose: () => void;
   onSaved?: () => void;
 }

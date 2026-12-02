@@ -1,5 +1,38 @@
 import type { TextAnchor, TextQuoteSelector } from '../types/domain';
 
+interface ChapterTextIndex {
+  nodes: Text[];
+  offsets: Map<Node, number>;
+  text: string;
+}
+
+// Imported chapters are canonical and immutable. Layout and SVG overlays do not
+// alter text nodes. Weak keys release the index with the chapter document.
+const chapterTextIndexes = new WeakMap<HTMLElement, ChapterTextIndex>();
+export function invalidateChapterTextIndex(body: HTMLElement): void {
+  chapterTextIndexes.delete(body);
+}
+export function getChapterTextIndex(body: HTMLElement): ChapterTextIndex {
+  const cached = chapterTextIndexes.get(body);
+  if (cached) return cached;
+  const nodes: Text[] = [];
+  const offsets = new Map<Node, number>();
+  const parts: string[] = [];
+  let offset = 0;
+  const walker = body.ownerDocument.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    nodes.push(node as Text);
+    offsets.set(node, offset);
+    const text = node.nodeValue ?? '';
+    parts.push(text);
+    offset += text.length;
+  }
+  const index = { nodes, offsets, text: parts.join('') };
+  chapterTextIndexes.set(body, index);
+  return index;
+}
+
 export function escapeCfiAssertion(val: string): string {
   return val.replace(/[[\]^,();]/g, (ch) => `^${ch}`);
 }
@@ -80,7 +113,7 @@ export function textAnchorToRange(doc: Document, anchor: TextAnchor): Range | nu
   }
 
   // Tier 3: TextQuote prefix + exact + suffix search
-  const fullText = doc.body?.textContent ?? '';
+  const fullText = getChapterTextIndex(doc.body).text;
   const matchedSpan = findBestQuoteMatch(fullText, anchor.quote, anchor.startCharOffset);
   if (matchedSpan) {
     return tryResolveCharOffsetsToRange(doc.body, matchedSpan.start, matchedSpan.end);
@@ -93,6 +126,9 @@ function matchesQuote(actual: string, expected: string): boolean {
   if (!expected) return true;
   const normActual = normalizeWs(actual);
   const normExpected = normalizeWs(expected);
+  // Search anchors may carry only a provisional point CFI. An empty or
+  // whitespace-only point cannot validate a nonempty range quote.
+  if (normExpected && !normActual) return false;
   return (
     normActual.startsWith(normExpected.slice(0, 48)) ||
     normExpected.startsWith(normActual.slice(0, 48))
@@ -268,34 +304,19 @@ function computeCharOffsets(
   body: HTMLElement,
   range: Range,
 ): { startCharOffset: number; endCharOffset: number; fullText: string } {
-  let startCharOffset = 0;
-  let endCharOffset = 0;
-  let currentOffset = 0;
-  let fullText = '';
-
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  let textNode = walker.nextNode();
-
-  while (textNode) {
-    const len = textNode.nodeValue?.length ?? 0;
-    fullText += textNode.nodeValue ?? '';
-
-    if (textNode === range.startContainer) {
-      startCharOffset = currentOffset + range.startOffset;
-    }
-    if (textNode === range.endContainer) {
-      endCharOffset = currentOffset + range.endOffset;
-    }
-
-    currentOffset += len;
-    textNode = walker.nextNode();
-  }
-
-  if (range.collapsed) {
-    endCharOffset = startCharOffset;
-  }
-
-  return { startCharOffset, endCharOffset, fullText };
+  const index = getChapterTextIndex(body);
+  const offsetFor = (node: Node, offset: number): number => {
+    const start = index.offsets.get(node);
+    if (start !== undefined) return start + offset;
+    // Element boundaries are valid DOM Range endpoints too.
+    const prefix = body.ownerDocument.createRange();
+    prefix.selectNodeContents(body);
+    prefix.setEnd(node, offset);
+    return prefix.toString().length;
+  };
+  const startCharOffset = offsetFor(range.startContainer, range.startOffset);
+  const endCharOffset = range.collapsed ? startCharOffset : offsetFor(range.endContainer, range.endOffset);
+  return { startCharOffset, endCharOffset, fullText: index.text };
 }
 
 export function tryResolveCharOffsetsToRange(
@@ -304,38 +325,28 @@ export function tryResolveCharOffsetsToRange(
   endCharOffset: number,
 ): Range | null {
   try {
-    let currentOffset = 0;
-    let startNode: Node | null = null;
-    let startNodeOffset = 0;
-    let endNode: Node | null = null;
-    let endNodeOffset = 0;
-
-    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    let textNode = walker.nextNode();
-
-    while (textNode) {
-      const len = textNode.nodeValue?.length ?? 0;
-      const nextOffset = currentOffset + len;
-
-      if (!startNode && startCharOffset >= currentOffset && startCharOffset <= nextOffset) {
-        startNode = textNode;
-        startNodeOffset = startCharOffset - currentOffset;
+    const index = getChapterTextIndex(body);
+    const pointAt = (offset: number): { node: Text; offset: number } | null => {
+      if (offset < 0 || offset > index.text.length) return null;
+      // Find the first text node ending at or after the requested boundary.
+      let low = 0;
+      let high = index.nodes.length - 1;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        const node = index.nodes[mid];
+        if (index.offsets.get(node)! + node.length < offset) low = mid + 1;
+        else high = mid;
       }
-
-      if (!endNode && endCharOffset >= currentOffset && endCharOffset <= nextOffset) {
-        endNode = textNode;
-        endNodeOffset = endCharOffset - currentOffset;
-      }
-
-      currentOffset = nextOffset;
-      textNode = walker.nextNode();
-    }
-
-    if (!startNode || !endNode) return null;
-
-    const range = document.createRange();
-    range.setStart(startNode, startNodeOffset);
-    range.setEnd(endNode, endNodeOffset);
+      const node = index.nodes[low];
+      return node ? { node, offset: offset - index.offsets.get(node)! } : null;
+    };
+    if (endCharOffset < startCharOffset) return null;
+    const start = pointAt(startCharOffset);
+    const end = pointAt(endCharOffset);
+    if (!start || !end) return null;
+    const range = body.ownerDocument.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
     return range;
   } catch {
     return null;

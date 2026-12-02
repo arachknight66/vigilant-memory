@@ -1,4 +1,4 @@
-import { unzipSync, zipSync } from 'fflate';
+import { unzipSync, zipSync, Zip, ZipPassThrough } from 'fflate';
 import { db } from './database';
 import { importEpubBuffer } from '../engine/importer';
 import type {
@@ -28,16 +28,16 @@ export class BackupRestoreService {
   /**
    * Generates a portable JSON snapshot of all metadata, annotations, vocabulary, and sessions.
    */
-  public static async exportJsonSnapshot(): Promise<string> {
+  public static async exportJsonSnapshot(userId?: string): Promise<string> {
     const [books, deviceReadingStates, annotations, collections, vocabularyItems, readingSessions, preferences] =
       await Promise.all([
-        db.books.toArray(),
-        db.device_reading_states.toArray(),
-        db.annotations.toArray(),
-        db.collections.toArray(),
-        db.vocabulary_items.toArray(),
-        db.reading_sessions.toArray(),
-        db.user_preferences.toArray(),
+        userId ? db.books.where('userId').equals(userId).toArray() : db.books.toArray(),
+        userId ? db.device_reading_states.where('userId').equals(userId).toArray() : db.device_reading_states.toArray(),
+        userId ? db.annotations.where('userId').equals(userId).toArray() : db.annotations.toArray(),
+        userId ? db.collections.where('userId').equals(userId).toArray() : db.collections.toArray(),
+        userId ? db.vocabulary_items.where('userId').equals(userId).toArray() : db.vocabulary_items.toArray(),
+        userId ? db.reading_sessions.where('userId').equals(userId).toArray() : db.reading_sessions.toArray(),
+        userId ? db.user_preferences.where('userId').equals(userId).toArray() : db.user_preferences.toArray(),
       ]);
 
     // Strip blob objects from books JSON snapshot to keep it lightweight
@@ -66,32 +66,42 @@ export class BackupRestoreService {
    * Generates a full portable ZIP archive containing the JSON snapshot plus
    * all locally unpacked EPUB binaries (reconstructed or pending).
    */
-  public static async exportFullZipArchive(): Promise<Uint8Array> {
-    const jsonStr = await this.exportJsonSnapshot();
-    const files: Record<string, [Uint8Array, { level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }]> = {
-      'backup.json': [new TextEncoder().encode(jsonStr), { level: 6 }],
+  public static async exportFullZipArchive(userId?: string): Promise<Uint8Array> {
+    return new Uint8Array(await (await this.exportFullZipBlob(userId)).arrayBuffer());
+  }
+
+  public static async exportFullZipBlob(userId?: string): Promise<Blob> {
+    const chunks: BlobPart[] = [];
+    let failure: Error | undefined;
+    const archive = new Zip((error, data) => {
+      if (error) failure = error;
+      else chunks.push(data as BlobPart);
+    });
+    const append = (name: string, bytes: Uint8Array) => {
+      const entry = new ZipPassThrough(name);
+      archive.add(entry);
+      entry.push(bytes, true);
+      if (failure) throw failure;
     };
-
-    const downloadedBooks = await db.books.filter((b) => b.isDownloaded && !b.deletedAt).toArray();
-    for (const book of downloadedBooks) {
-      const resources = await db.book_resources.where('bookId').equals(book.id).toArray();
-      if (resources.length > 0) {
-        // Reconstruct EPUB archive from resources
-        const epubEntries: Record<string, [Uint8Array, { level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }]> = {
-          mimetype: [new TextEncoder().encode('application/epub+zip'), { level: 0 }],
-        };
-
-        for (const res of resources) {
-          if (res.path === 'mimetype') continue;
-          epubEntries[res.path] = [res.data, { level: 6 }];
-        }
-
-        const epubBytes = zipSync(epubEntries);
-        files[`epubs/${book.id}.epub`] = [epubBytes, { level: 0 }];
+    append('backup.json', new TextEncoder().encode(await this.exportJsonSnapshot(userId)));
+    // Keep only identifiers between iterations; reconstruct one book at a time.
+    const bookIds: string[] = [];
+    const query = userId ? db.books.where('userId').equals(userId) : db.books.toCollection();
+    await query.each(book => { if (book.isDownloaded && !book.deletedAt) bookIds.push(book.id); });
+    for (const bookId of bookIds) {
+      const resources = await db.book_resources.where('bookId').equals(bookId).toArray();
+      if (!resources.length) continue;
+      const entries: Record<string, [Uint8Array, { level: 0 | 6 }]> = {
+        mimetype: [new TextEncoder().encode('application/epub+zip'), { level: 0 }],
+      };
+      for (const resource of resources) {
+        if (resource.path !== 'mimetype') entries[resource.path] = [resource.data, { level: 6 }];
       }
+      append(`epubs/${bookId}.epub`, zipSync(entries));
     }
-
-    return zipSync(files);
+    archive.end();
+    if (failure) throw failure;
+    return new Blob(chunks, { type: 'application/zip' });
   }
 
   /**
@@ -208,7 +218,7 @@ export class BackupRestoreService {
   }
 
   private static async restoreZipArchive(zipBytes: Uint8Array) {
-    const unzipped = unzipSync(zipBytes);
+    const unzipped = unzipSync(zipBytes, { filter: file => file.name === 'backup.json' });
     const backupJsonBytes = unzipped['backup.json'];
     if (!backupJsonBytes) {
       throw new Error('ZIP backup archive is missing backup.json');
@@ -218,18 +228,20 @@ export class BackupRestoreService {
     const snapshot = JSON.parse(text) as LibraryBackupSnapshot;
     const stats = await this.restoreJsonSnapshot(snapshot);
 
-    // Unpack all EPUB binaries found in epubs/
-    for (const [path, epubBytes] of Object.entries(unzipped)) {
-      if (path.startsWith('epubs/') && path.endsWith('.epub')) {
-        const bookId = path.slice('epubs/'.length, -'.epub'.length);
-        try {
-          await importEpubBuffer(epubBytes, {
-            duplicatePolicy: 'replace_existing',
-            replaceTargetBookId: bookId,
-          });
-        } catch {
-          // ignore individual book unpack error on restore
-        }
+    // Inspect directory metadata without inflating every nested EPUB into memory.
+    const paths: string[] = [];
+    unzipSync(zipBytes, { filter: file => {
+      if (file.name.startsWith('epubs/') && file.name.endsWith('.epub')) paths.push(file.name);
+      return false;
+    } });
+    for (const path of paths) {
+      const epubBytes = unzipSync(zipBytes, { filter: file => file.name === path })[path];
+      if (!epubBytes) continue;
+      const bookId = path.slice('epubs/'.length, -'.epub'.length);
+      try {
+        await importEpubBuffer(epubBytes, { duplicatePolicy: 'replace_existing', replaceTargetBookId: bookId });
+      } catch {
+        // Preserve existing partial-restore behavior for unsupported individual books.
       }
     }
 

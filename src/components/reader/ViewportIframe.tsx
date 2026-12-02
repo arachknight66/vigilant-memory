@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import type { AnnotationRecord, TextAnchor, ThemeName, TypographyProfile } from '../../types/domain';
 import { ViewportController, THEME_STYLES, type PageTurnResult, type ViewportMetrics } from '../../engine/viewport';
-import { syncChapterHighlights } from '../../engine/highlights';
+import { syncChapterHighlights, type HighlightHitItem } from '../../engine/highlights';
 import { isFootnoteLink, extractFootnoteContent, type FootnoteContent } from '../../engine/footnotes';
 import { rangeToTextAnchor } from '../../engine/cfi';
 import { ResourceLoader } from '../../engine/resource-loader';
@@ -12,6 +12,8 @@ export interface ViewportIframeHandle {
   turnPage: (direction: -1 | 1) => PageTurnResult;
   scrollToTop: () => void;
   scrollToBottom: () => void;
+  flushPosition: () => void;
+  getVisibleAnchor: () => TextAnchor | null;
   isAtTop: () => boolean;
   isAtBottom: () => boolean;
 }
@@ -81,6 +83,8 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
     const [scrolling, setScrolling] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const loadedSource = useRef<{ type: 'url' | 'srcdoc'; value: string } | null>(null);
+    const flushScrollRef = useRef<() => void>(() => {});
+    const hitMapRef = useRef(new Map<string, HighlightHitItem>());
     const chapterEvents = useRef<AbortController | null>(null);
     const readyCallback = useRef(onReadyChange);
     readyCallback.current = onReadyChange;
@@ -101,6 +105,8 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         turnPage: (direction) => controllerRef.current?.turnPage(direction) ?? 'blocked',
         scrollToTop: () => controllerRef.current?.scrollToTop(),
         scrollToBottom: () => controllerRef.current?.scrollToBottom(),
+        getVisibleAnchor: () => controllerRef.current?.getVisibleAnchor() ?? null,
+        flushPosition: () => { controllerRef.current?.flushPendingPosition(); flushScrollRef.current(); },
         isAtTop: () => controllerRef.current?.isAtTop() ?? true,
         isAtBottom: () => controllerRef.current?.isAtBottom() ?? true,
       }),
@@ -117,7 +123,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         onPageTurn: (anchor, chars) => viewportCallbacks.current.onPageTurn(anchor, chars),
       });
       controllerRef.current = controller;
-      return () => { controllerRef.current = null; };
+      return () => { controller.flushPendingPosition(); flushScrollRef.current(); controllerRef.current = null; };
     }, []);
 
     useEffect(() => {
@@ -148,6 +154,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       }).catch(() => { if (active) setLoadError(true); });
 
       return () => {
+        controllerRef.current?.flushPendingPosition();
         active = false;
         request.abort();
         chapterEvents.current?.abort();
@@ -164,7 +171,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       if (!doc || !win) return;
 
       const isDark = theme === 'dark' || theme === 'oled';
-      syncChapterHighlights(win, doc, annotations, activeSearchAnchor, isDark);
+      hitMapRef.current = syncChapterHighlights(win, doc, annotations, activeSearchAnchor, isDark);
     }, [annotations, activeSearchAnchor, theme]);
 
     // Handle iframe load
@@ -197,13 +204,26 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       setIsLoaded(true);
       readyCallback.current(true);
 
-      const reflow = () => {
-        if (lifetime.signal.aborted) return;
-        const anchor = controller.getActiveAnchor() ?? controller.getVisibleAnchor();
-        const config = currentLayout.current;
-        controller.applyTypography(config.layout, config.theme);
-        if (anchor) controller.navigateToAnchor(anchor, false);
+      const refreshGeometry = () => {
+        const config = input.current;
+        hitMapRef.current = syncChapterHighlights(win, doc, config.annotations, config.activeSearchAnchor, ['dark', 'oled'].includes(config.theme));
       };
+      let reflowFrame: number | null = null;
+      const reflow = () => {
+        if (reflowFrame !== null) return;
+        reflowFrame = requestAnimationFrame(() => {
+          reflowFrame = null;
+          if (lifetime.signal.aborted) return;
+          const anchor = controller.getActiveAnchor() ?? controller.getVisibleAnchor();
+          const config = currentLayout.current;
+          controller.applyTypography(config.layout, config.theme);
+          if (anchor) controller.navigateToAnchor(anchor, false);
+          refreshGeometry();
+        });
+      };
+      lifetime.signal.addEventListener('abort', () => {
+        if (reflowFrame !== null) cancelAnimationFrame(reflowFrame);
+      }, { once: true });
       let width = iframe.clientWidth;
       let height = iframe.clientHeight;
       const observer = new ResizeObserver(() => {
@@ -215,9 +235,12 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       observer.observe(iframe);
       lifetime.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
       doc.fonts?.addEventListener('loadingdone', reflow, { signal: lifetime.signal });
-      doc.addEventListener('load', (event) => {
+      lifetime.signal.addEventListener('abort', () => doc.fonts?.removeEventListener('loadingdone', reflow), { once: true });
+      const imageLoaded = (event: Event) => {
         if ((event.target as Element)?.localName === 'img') reflow();
-      }, { capture: true, signal: lifetime.signal });
+      };
+      doc.addEventListener('load', imageLoaded, { capture: true, signal: lifetime.signal });
+      lifetime.signal.addEventListener('abort', () => doc.removeEventListener('load', imageLoaded, true), { once: true });
 
     };
 
@@ -230,6 +253,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       const anchor = controller.getActiveAnchor() ?? controller.getVisibleAnchor();
       controller.applyTypography(currentLayout.current.layout, theme);
       if (anchor) controller.navigateToAnchor(anchor, false);
+      refreshHighlights();
     }, [typography, theme, scrolling, isLoaded]);
 
     useEffect(() => {
@@ -237,19 +261,32 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
     }, [isLoaded, refreshHighlights]);
 
     useEffect(() => {
-      if (isLoaded && targetAnchor) controllerRef.current?.navigateToAnchor(targetAnchor);
+      if (isLoaded && targetAnchor) {
+        controllerRef.current?.navigateToAnchor(targetAnchor);
+        refreshHighlights();
+      }
     }, [targetAnchor, isLoaded]);
 
     // Attach touch, click, pointer, wheel, keyboard, and scroll listeners
     const attachIframeListeners = (doc: Document, win: Window, signal: AbortSignal) => {
+      // Safari 14 ignores the signal listener option. Explicit removal also
+      // releases chapter closures on those browsers when the chapter changes.
+      const listenDoc = <K extends keyof DocumentEventMap>(
+        type: K,
+        listener: (event: DocumentEventMap[K]) => void,
+        options: AddEventListenerOptions = {},
+      ) => {
+        doc.addEventListener(type, listener, options);
+        signal.addEventListener('abort', () => doc.removeEventListener(type, listener, options), { once: true });
+      };
       // 1. Pointer / Click handling
       let pointerDownPos: { x: number; y: number; time: number } | null = null;
 
-      doc.addEventListener('pointerdown', (e) => {
+      listenDoc('pointerdown', (e) => {
         pointerDownPos = { x: e.clientX, y: e.clientY, time: performance.now() };
       }, { signal });
 
-      doc.addEventListener('click', async (event) => {
+      listenDoc('click', async (event) => {
         const link = (event.target as Element | null)?.closest('a[href]') as HTMLAnchorElement | null;
         if (!link) return;
         event.preventDefault();
@@ -267,7 +304,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         input.current.onInternalLinkClick(href);
       }, { signal });
 
-      doc.addEventListener('pointerup', (e) => {
+      listenDoc('pointerup', (e) => {
         const selection = win.getSelection();
         const hasSelection = selection && !selection.isCollapsed && selection.toString().trim().length > 0;
 
@@ -290,7 +327,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
 
         // Check if clicked an existing highlight
         const iframeRect = iframeRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
-        const hitMap = syncChapterHighlights(win, doc, input.current.annotations, input.current.activeSearchAnchor, ['dark', 'oled'].includes(input.current.theme));
+        const hitMap = hitMapRef.current;
         for (const ann of input.current.annotations) {
           if (ann.deletedAt || ann.type === 'bookmark') continue;
           const item = hitMap.get(ann.id);
@@ -370,24 +407,48 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         }
       };
 
-      doc.addEventListener('wheel', handleWheel, { passive: false, signal });
+      listenDoc('wheel', handleWheel, { passive: false, signal });
 
       // 3. Continuous Scroll listener (for scrolled mode progress & settle)
       let scrollDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+      let scrollFrame: number | null = null;
       const handleScroll = () => {
+        if (scrollFrame === null) scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = null;
+          const config = input.current;
+          hitMapRef.current = syncChapterHighlights(win, doc, config.annotations, config.activeSearchAnchor, ['dark', 'oled'].includes(config.theme));
+          if (controllerRef.current?.getLayoutMode() === 'scrolled') controllerRef.current.updateScrolledMetrics();
+        });
         if (controllerRef.current?.getLayoutMode() !== 'scrolled') return;
-        controllerRef.current?.updateScrolledMetrics();
-
         if (scrollDebounceTimer) clearTimeout(scrollDebounceTimer);
         scrollDebounceTimer = setTimeout(() => {
+          scrollDebounceTimer = null;
           controllerRef.current?.recordPageTurnAnchor();
         }, 250);
       };
 
+      const flushScroll = () => {
+        if (scrollDebounceTimer) {
+          clearTimeout(scrollDebounceTimer);
+          scrollDebounceTimer = null;
+          controllerRef.current?.recordPageTurnAnchor();
+        }
+      };
+      flushScrollRef.current = flushScroll;
       signal.addEventListener('abort', () => {
-        if (scrollDebounceTimer) clearTimeout(scrollDebounceTimer);
+        if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
+        flushScroll();
+        if (flushScrollRef.current === flushScroll) flushScrollRef.current = () => {};
       }, { once: true });
+      const flushOnHidden = () => {
+        if (!document.hidden) return;
+        controllerRef.current?.flushPendingPosition();
+        flushScroll();
+      };
+      document.addEventListener('visibilitychange', flushOnHidden);
+      signal.addEventListener('abort', () => document.removeEventListener('visibilitychange', flushOnHidden), { once: true });
       win.addEventListener('scroll', handleScroll, { passive: true, signal });
+      signal.addEventListener('abort', () => win.removeEventListener('scroll', handleScroll), { once: true });
 
       // 4. Keyboard Navigation inside iframe
       const handleIframeKeyDown = (e: KeyboardEvent) => {
@@ -402,10 +463,10 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         e.preventDefault();
         input.current.onTurn(previous ? -1 : 1);
       };
-      doc.addEventListener('keydown', handleIframeKeyDown, { signal });
+      listenDoc('keydown', handleIframeKeyDown, { signal });
 
       // 5. Touch swipe gesture detection (horizontal & vertical)
-      doc.addEventListener(
+      listenDoc(
         'touchstart',
         (e) => {
           if (e.touches.length !== 1) touchStartRef.current = null;
@@ -417,9 +478,9 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
         { passive: true, signal },
       );
 
-      doc.addEventListener('touchcancel', () => { touchStartRef.current = null; }, { signal });
+      listenDoc('touchcancel', () => { touchStartRef.current = null; }, { signal });
 
-      doc.addEventListener(
+      listenDoc(
         'touchend',
         (e) => {
           if (!touchStartRef.current || e.changedTouches.length === 0) return;
@@ -446,7 +507,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       );
 
       // 6. Selection change
-      doc.addEventListener('selectionchange', () => {
+      listenDoc('selectionchange', () => {
         const sel = win.getSelection();
         if (!sel || sel.isCollapsed || !sel.toString().trim()) {
           input.current.onClearSelection();

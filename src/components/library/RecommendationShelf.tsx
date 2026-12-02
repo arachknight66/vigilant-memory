@@ -1,3 +1,4 @@
+import { createImportWorker } from '../../engine/import-queue';
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, MoreHorizontal } from 'lucide-react';
 import { db } from '../../db/database';
@@ -75,7 +76,7 @@ export function RecommendationShelf({ userId, bottom, onMove, onOpen, onMenuMoun
       const buffer = await response.arrayBuffer();
       if (await sha256Hex(buffer) !== book.sha256) throw new Error('This book download is unavailable. Please try again later.');
       if (signal.aborted) return;
-      const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
+      const worker = await createImportWorker(signal);
       try {
         await new Promise<void>((resolve, reject) => {
           const request: ImportWorkerRequest = {

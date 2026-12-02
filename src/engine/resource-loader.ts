@@ -16,8 +16,10 @@ export class ResourceLoader {
     chapterPath: string,
     signal?: AbortSignal,
   ): Promise<{ type: 'url' | 'srcdoc'; value: string }> {
-    const chapter = await db.book_resources.get([bookId, chapterPath]);
-    if (!chapter) throw new Error('This chapter is unavailable on this device.');
+    const assertActive = () => {
+      if (this.disposed || signal?.aborted) throw new DOMException('Chapter load aborted', 'AbortError');
+    };
+    assertActive();
     if (navigator.serviceWorker?.controller) {
       const url = `/epub-res/${encodeURIComponent(bookId)}/${encodeArchivePath(chapterPath)}`;
       try {
@@ -26,9 +28,13 @@ export class ResourceLoader {
         await response.body?.cancel();
         if (response.ok && type.includes('html')) return { type: 'url', value: url };
       } catch {
-        signal?.throwIfAborted();
+        assertActive();
       }
     }
+
+    const chapter = await db.book_resources.get([bookId, chapterPath]);
+    assertActive();
+    if (!chapter) throw new Error('This chapter is unavailable on this device.');
 
     const doc = new DOMParser().parseFromString(new TextDecoder().decode(chapter.data), 'text/html');
     const policy = doc.createElement('meta');
@@ -54,6 +60,7 @@ export class ResourceLoader {
         element.setAttribute('style', await this.rewriteCss(bookId, chapterPath, element.getAttribute('style') ?? '', new Set()));
       }
     }
+    assertActive();
     return { type: 'srcdoc', value: '<!doctype html>' + doc.documentElement.outerHTML };
   }
 

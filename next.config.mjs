@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
+  transpilePackages: ['@supabase/supabase-js', '@supabase/auth-js', '@supabase/realtime-js', '@supabase/postgrest-js', '@supabase/storage-js', '@supabase/functions-js', 'dexie', 'dexie-react-hooks', 'minisearch', 'lucide-react', 'zustand', 'tailwind-merge'],
   images: {
     unoptimized: true,
   },

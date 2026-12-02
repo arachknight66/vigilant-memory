@@ -1,3 +1,4 @@
+import { createImportWorker } from '../engine/import-queue';
 /**
  * Offline-First Background Sync Engine (docs/SYNC_PROTOCOL.md & docs/DECISIONS.md ADR-007, ADR-008, ADR-013).
  *
@@ -113,7 +114,7 @@ export class SyncEngine {
   public startPeriodicSync(intervalMs = SYNC_INTERVAL_MS): void {
     this.stopPeriodicSync();
     this.syncTimer = setInterval(() => {
-      if (typeof navigator !== 'undefined' && navigator.onLine) {
+      if (typeof navigator !== 'undefined' && navigator.onLine && (typeof document === 'undefined' || !document.hidden)) {
         void this.runFullSync().catch(() => {});
       }
     }, intervalMs);
@@ -942,7 +943,7 @@ export class SyncEngine {
     onProgress?.(50);
     try {
       const buffer = await blob.arrayBuffer();
-      const worker = new Worker('/workers/epub-import.worker.js', { type: 'module' });
+      const worker = await createImportWorker();
       try {
         await new Promise<void>((resolve, reject) => {
           const request: ImportWorkerRequest = {

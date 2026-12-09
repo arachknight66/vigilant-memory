@@ -1,6 +1,7 @@
 /**
  * Shared domain contracts (docs/DATABASE.md §1–2).
  */
+import type { StoredBytes } from '../db/stored-bytes';
 
 export interface TextQuoteSelector {
   exact: string;
@@ -91,7 +92,7 @@ export interface LocalBookRecord {
   toc: TocItem[];
   locationMap: SpineLocationEntry[];
   canonicalPosition: CanonicalPosition | null;
-  coverThumbnail: Blob | null;
+  coverThumbnail: StoredBytes | null;
   coverStoragePath: string | null;
   epubStoragePath: string | null;
   isDownloaded: boolean;
@@ -129,7 +130,7 @@ export interface BookSearchChunkRecord {
 export interface PendingUploadRecord {
   bookId: string;
   userId: string;
-  blob: Blob;
+  blob: StoredBytes;
   createdAt: string;
   retryCount: number;
 }

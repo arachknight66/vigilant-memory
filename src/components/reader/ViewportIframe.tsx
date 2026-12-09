@@ -74,6 +74,10 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
     ref,
   ) => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
+    const inputLayerRef = useRef<HTMLDivElement>(null);
+    // WebKit drops every event listener on a frame that may not run scripts, so the
+    // reader would ignore taps there. A transparent layer above the frame takes input instead.
+    const [inputLayer, setInputLayer] = useState(false);
     const controllerRef = useRef<ViewportController | null>(null);
     const viewportCallbacks = useRef({ onMetricsChange, onPageTurn });
     viewportCallbacks.current = { onMetricsChange, onPageTurn };
@@ -84,6 +88,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
     const [attempt, setAttempt] = useState(0);
     const loadedSource = useRef<{ type: 'url' | 'srcdoc'; value: string } | null>(null);
     const flushScrollRef = useRef<() => void>(() => {});
+    const handleScrollRef = useRef<() => void>(() => {});
     const hitMapRef = useRef(new Map<string, HighlightHitItem>());
     const chapterEvents = useRef<AbortController | null>(null);
     const readyCallback = useRef(onReadyChange);
@@ -271,14 +276,50 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
     const attachIframeListeners = (doc: Document, win: Window, signal: AbortSignal) => {
       // Safari 14 ignores the signal listener option. Explicit removal also
       // releases chapter closures on those browsers when the chapter changes.
+      let frameEventsWork = false;
+      const probe = () => { frameEventsWork = true; };
+      doc.addEventListener('vm-probe', probe);
+      doc.dispatchEvent(new Event('vm-probe'));
+      doc.removeEventListener('vm-probe', probe);
+      const layer = frameEventsWork ? null : inputLayerRef.current;
+      setInputLayer(!frameEventsWork);
       const listenDoc = <K extends keyof DocumentEventMap>(
         type: K,
         listener: (event: DocumentEventMap[K]) => void,
         options: AddEventListenerOptions = {},
       ) => {
-        doc.addEventListener(type, listener, options);
-        signal.addEventListener('abort', () => doc.removeEventListener(type, listener, options), { once: true });
+        if (!layer) {
+          doc.addEventListener(type, listener, options);
+          signal.addEventListener('abort', () => doc.removeEventListener(type, listener, options), { once: true });
+          return;
+        }
+        // The layer sits exactly over the frame, so its client coordinates are the frame's.
+        const forward = (event: Event) => {
+          const point = event as Partial<PointerEvent & TouchEvent>;
+          const touch = point.changedTouches?.[0];
+          const x = point.clientX ?? touch?.clientX;
+          const y = point.clientY ?? touch?.clientY;
+          const target = x === undefined || y === undefined ? null : doc.elementFromPoint(x, y);
+          listener(new Proxy(event, {
+            get: (real, key) => {
+              if (key === 'target') return target ?? doc.body;
+              const value = Reflect.get(real, key, real);
+              return typeof value === 'function' ? value.bind(real) : value;
+            },
+          }) as DocumentEventMap[K]);
+        };
+        layer.addEventListener(type, forward, options);
+        signal.addEventListener('abort', () => layer.removeEventListener(type, forward, options), { once: true });
       };
+      if (layer) {
+        // Neither scroll nor selection events arrive either; poll them cheaply.
+        let last = '';
+        const timer = setInterval(() => {
+          const now = `${win.scrollX},${win.scrollY}`;
+          if (now !== last) { last = now; handleScrollRef.current(); }
+        }, 200);
+        signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+      }
       // 1. Pointer / Click handling
       let pointerDownPos: { x: number; y: number; time: number } | null = null;
 
@@ -447,6 +488,7 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
       };
       document.addEventListener('visibilitychange', flushOnHidden);
       signal.addEventListener('abort', () => document.removeEventListener('visibilitychange', flushOnHidden), { once: true });
+      handleScrollRef.current = handleScroll;
       win.addEventListener('scroll', handleScroll, { passive: true, signal });
       signal.addEventListener('abort', () => win.removeEventListener('scroll', handleScroll), { once: true });
 
@@ -571,6 +613,12 @@ export const ViewportIframe = forwardRef<ViewportIframeHandle, ViewportIframePro
           onLoad={handleIframeLoad}
           style={{ backgroundColor: themeBg }}
           className="w-full h-full border-none m-0 p-0 block"
+        />
+        <div
+          ref={inputLayerRef}
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{ display: inputLayer ? 'block' : 'none', touchAction: 'none' }}
         />
       </div>
     );

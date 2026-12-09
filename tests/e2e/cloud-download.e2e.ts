@@ -138,7 +138,8 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
     const doc = html.ownerDocument;
     return [...doc.querySelectorAll('p')].filter((paragraph) => {
       const bounds = paragraph.getBoundingClientRect();
-      return bounds.left >= 0 && bounds.right <= html.clientWidth + 1 && bounds.bottom > 0 && bounds.top < html.clientHeight;
+      // A paragraph may continue across pages, so count any part on screen.
+      return bounds.right > 1 && bounds.left < html.clientWidth - 1 && bounds.bottom > 0 && bounds.top < html.clientHeight;
     }).map((paragraph) => paragraph.textContent);
   });
   if (serviceWorkers === 'block') await context.setOffline(true);

@@ -1,3 +1,4 @@
+import { asBlob } from '../stored-bytes';
 import { projectShelfBook, type ShelfBook } from '../../components/library/shelf-book';
 import { db } from '../database';
 import { getDefaultHlc } from '../../sync/hlc';
@@ -13,7 +14,8 @@ export class BookRepository {
   }
 
   public static async getCover(bookId: string): Promise<Blob | null> {
-    return (await db.books.get(bookId))?.coverThumbnail ?? null;
+    const cover = (await db.books.get(bookId))?.coverThumbnail;
+    return cover ? asBlob(cover, 'image/webp') : null;
   }
 
   public static async getById(bookId: string): Promise<LocalBookRecord | undefined> {

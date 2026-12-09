@@ -1,3 +1,4 @@
+import { asBlob, blobToStoredBytes, storedSize } from '../db/stored-bytes';
 import { createImportWorker } from '../engine/import-queue';
 /**
  * Offline-First Background Sync Engine (docs/SYNC_PROTOCOL.md & docs/DECISIONS.md ADR-007, ADR-008, ADR-013).
@@ -221,17 +222,18 @@ export class SyncEngine {
       try {
         const book = await db.books.get(pending.bookId);
         if (!book || book.userId !== userId || book.deletedAt) continue;
-        if (!pending.blob.size || pending.blob.size !== book.fileSize) {
+        const epubSize = storedSize(pending.blob);
+        if (!epubSize || epubSize !== book.fileSize) {
           throw new Error('The original EPUB is needed to finish cloud sync.');
         }
-        const grant = await requestEpubStorage(supabase, 'reserve', book.id, pending.blob.size);
+        const grant = await requestEpubStorage(supabase, 'reserve', book.id, epubSize);
         let completed = grant;
         if (!grant.complete) {
           if (!grant.path || !grant.token) throw new Error('Cloud upload grant was incomplete.');
-          const { error } = await supabase.storage.from('epubs').uploadToSignedUrl(grant.path, grant.token, pending.blob, {
+          const { error } = await supabase.storage.from('epubs').uploadToSignedUrl(grant.path, grant.token, asBlob(pending.blob, 'application/epub+zip'), {
             contentType: 'application/epub+zip',
           });
-          completed = await requestEpubStorage(supabase, 'complete', book.id, pending.blob.size)
+          completed = await requestEpubStorage(supabase, 'complete', book.id, epubSize)
             .catch((completionError) => { throw error ? new Error('Upload interrupted. Retry cloud sync.') : completionError; });
         }
         if (!completed.complete || !completed.path) throw new Error('Cloud upload is incomplete.');
@@ -243,7 +245,7 @@ export class SyncEngine {
           coverPath = `${userId}/${pending.bookId}.webp`;
           const { error: coverError } = await supabase.storage
             .from('covers')
-            .upload(coverPath, book.coverThumbnail, {
+            .upload(coverPath, asBlob(book.coverThumbnail, 'image/webp'), {
               contentType: 'image/webp',
               upsert: true,
             });
@@ -627,7 +629,7 @@ export class SyncEngine {
           if (!coverBlob && row.cover_storage_path) {
             try {
               const { data: blobData } = await supabase.storage.from('covers').download(row.cover_storage_path);
-              if (blobData) coverBlob = blobData;
+              if (blobData) coverBlob = await blobToStoredBytes(blobData);
             } catch {
               // Non-blocking cover fetch
             }

@@ -1,11 +1,12 @@
+import { asBlob, blobToStoredBytes, type StoredBytes } from '../../db/stored-bytes';
 import { useEffect, useState } from 'react';
 import { db, type ShelfTextureFit } from '../../db/database';
 
-export function useImageUrl(image?: Blob) {
-  const [current, setCurrent] = useState<{ image: Blob; url: string }>();
+export function useImageUrl(image?: StoredBytes) {
+  const [current, setCurrent] = useState<{ image: StoredBytes; url: string }>();
   useEffect(() => {
     if (!image) return;
-    const url = URL.createObjectURL(image);
+    const url = URL.createObjectURL(asBlob(image, ''));
     setCurrent({ image, url });
     return () => URL.revokeObjectURL(url);
   }, [image]);
@@ -22,12 +23,12 @@ export async function saveBookshelfImage(userId: string, field: 'image' | 'textu
     });
     image.close();
   }
-  await updateBookshelfImages(userId, { [field]: file });
+  await updateBookshelfImages(userId, { [field]: file ? await blobToStoredBytes(file) : undefined });
 }
 
 export async function updateBookshelfImages(userId: string, change: {
-  image?: Blob;
-  texture?: Blob;
+  image?: StoredBytes;
+  texture?: StoredBytes;
   textureFit?: ShelfTextureFit;
 }) {
   await db.transaction('rw', db.bookshelf_backgrounds, async () => {

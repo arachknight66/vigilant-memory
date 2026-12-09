@@ -1,3 +1,4 @@
+import { storedSize, toStoredBytes } from '../db/stored-bytes';
 import { db } from '../db/database';
 import { getDefaultHlc } from './hlc';
 import { OutboxRepository } from '../db/repositories/OutboxRepository';
@@ -53,9 +54,9 @@ export async function upgradeGuestToAuthenticatedUser(authenticatedUserId: strin
 
         // Stage binary in pending_uploads if not already present or reconstruct from book_resources
         const hasUpload = await db.pending_uploads.get(book.id);
-        if (!hasUpload || hasUpload.blob.size === 0) {
+        if (!hasUpload || storedSize(hasUpload.blob) === 0) {
           const resources = await db.book_resources.where('bookId').equals(book.id).toArray();
-          let blob: Blob;
+          let blob: ArrayBuffer;
           if (resources.length > 0) {
             const epubEntries: Record<string, [Uint8Array, { level: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }]> = {
               mimetype: [new TextEncoder().encode('application/epub+zip'), { level: 0 }],
@@ -65,9 +66,9 @@ export async function upgradeGuestToAuthenticatedUser(authenticatedUserId: strin
               epubEntries[res.path] = [res.data, { level: 6 }];
             }
             const epubBytes = zipSync(epubEntries);
-            blob = new Blob([epubBytes as BlobPart], { type: 'application/epub+zip' });
+            blob = toStoredBytes(epubBytes);
           } else {
-            blob = new Blob([], { type: 'application/epub+zip' });
+            blob = new ArrayBuffer(0);
           }
 
           await db.pending_uploads.put({

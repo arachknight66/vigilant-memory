@@ -7,7 +7,8 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
     { name: 'mobile-chromium', use: devices['Pixel 7'] },
-    { name: 'webkit', use: devices['iPhone 13'] },
+    // Playwright's WebKit cannot route requests from service-worker-controlled pages; offline-resources covers the worker.
+    { name: 'webkit', use: { ...devices['iPhone 13'], serviceWorkers: 'block' } },
     { name: 'offline-resources', use: { ...devices['Desktop Chrome'], serviceWorkers: 'block' } },
   ],
   webServer: {

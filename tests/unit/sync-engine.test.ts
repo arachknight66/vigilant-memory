@@ -164,7 +164,7 @@ describe('Offline-First Sync Engine (docs/SYNC_PROTOCOL.md & ADR-007, ADR-008)',
       bookId,
       userId,
       // The upload call is mocked. Keep the size through jsdom's IndexedDB clone.
-      blob: { size: localBook.fileSize, type: 'application/epub+zip' } as Blob,
+      blob: { byteLength: localBook.fileSize } as ArrayBuffer,
       createdAt: now,
       retryCount: 0,
     });

@@ -1,3 +1,4 @@
+import { blobToStoredBytes, toStoredBytes } from '../db/stored-bytes';
 import { db } from '../db/database';
 import {
   CHARS_PER_LOCATION,
@@ -78,7 +79,7 @@ export async function importEpubBuffer(
     if (existingExact && existingExact.userId === userId && !existingExact.deletedAt) {
       if (userId !== 'local' && !existingExact.epubStoragePath) {
         await db.pending_uploads.put({
-          bookId, userId, blob: new Blob([bytes as BlobPart], { type: 'application/epub+zip' }),
+          bookId, userId, blob: toStoredBytes(bytes),
           createdAt: new Date().toISOString(), retryCount: 0,
         });
       }
@@ -249,7 +250,7 @@ export async function importEpubBuffer(
       updatedAt: now,
       hlc,
     },
-    coverThumbnail: coverThumbnailBlob,
+    coverThumbnail: coverThumbnailBlob ? await blobToStoredBytes(coverThumbnailBlob) : null,
     coverStoragePath: null,
     epubStoragePath: null,
     isDownloaded: true,
@@ -291,7 +292,7 @@ export async function importEpubBuffer(
         await db.pending_uploads.put({
           bookId,
           userId,
-          blob: new Blob([bytes as BlobPart], { type: 'application/epub+zip' }),
+          blob: toStoredBytes(bytes),
           createdAt: now,
           retryCount: 0,
         });

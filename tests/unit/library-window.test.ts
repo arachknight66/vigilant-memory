@@ -24,7 +24,7 @@ describe('lightweight reactive shelf', () => {
     const book = { id: 'shelf-test', userId: 'local', title: 'Before', author: 'Author', series: null, seriesIndex: null,
       metadataOverrides: {}, readingStatus: 'unread', lastReadAt: null, updatedAt: '2026-01-01', deletedAt: null,
       cloudSyncStatus: 'local_only', epubStoragePath: null, spine: Array(1000).fill({ href: 'chapter' }), toc: [], locationMap: [],
-      coverThumbnail: new Blob(['cover']), canonicalPosition: { progressPercentage: 42, anchor: { quote: { exact: 'not retained' } } },
+      coverThumbnail: new TextEncoder().encode('cover').buffer, canonicalPosition: { progressPercentage: 42, anchor: { quote: { exact: 'not retained' } } },
     } as unknown as LocalBookRecord;
     await db.books.put(book);
     const snapshots: string[] = [];
@@ -45,7 +45,9 @@ describe('lightweight reactive shelf', () => {
       expect(summary).not.toHaveProperty('locationMap');
       expect(summary).not.toHaveProperty('coverThumbnail');
       expect(summary.canonicalPosition).toEqual({ progressPercentage: 42 });
-      expect(await BookRepository.getCover(book.id)).toEqual((await db.books.get(book.id))?.coverThumbnail);
+      const cover = await BookRepository.getCover(book.id);
+      expect(cover).toBeInstanceOf(Blob);
+      expect(cover?.size).toBe(5);
       await db.books.put({ ...book, title: 'After' });
       await updated;
       expect(snapshots).toEqual(['Before', 'After']);

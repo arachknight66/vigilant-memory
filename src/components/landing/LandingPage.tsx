@@ -247,8 +247,12 @@ export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageP
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
 
-            <div id="desk" tabIndex={-1} className="vm-landing-demo">
+        <section id="desk" tabIndex={-1} className="vm-landing-desk-section" aria-label="Reading sample desk">
+          <div className="vm-landing-shell">
+            <div className="vm-landing-demo">
               <div className="vm-landing-book" data-paper={tone}>
                 <div className="vm-landing-verso" aria-hidden="true">
                   <BookOpen size={34} strokeWidth={1.2} />

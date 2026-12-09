@@ -218,3 +218,6 @@
   .vm-landing :is(.vm-landing-pill, .vm-landing-cover):is(:hover, :active) { transform: none; }
   .vm-landing-ribbon::before, .vm-landing-ribbon[aria-pressed="true"]::before { transform: none; }
 }
+.vm-landing-desk-section { padding-block: 0 5.5rem; background: var(--walnut); color: var(--cream); outline: none; }
+.vm-landing-shelf-section { padding-bottom: 0; }
+.vm-landing-demo { padding-top: 4rem; margin-top: 0; }

@@ -1,0 +1,177 @@
+/* -------------------------------------------------------------------------- */
+/* Classic iBooks bookshelf (iOS 4–6 era): honey wood cubbies, leather bar    */
+/* -------------------------------------------------------------------------- */
+
+.classic-books {
+  --wood-light: #c98c4f;
+  --wood-mid: #a76a34;
+  --wood-dark: #7a461d;
+  --wood-deep: #4d2a10;
+  --lip-top: #f2c389;
+  --lip-mid: #c4813f;
+  --lip-low: #8a5022;
+  --bar-top: #8a5a37;
+  --bar-low: #4f2f19;
+}
+[data-shelf='oak'] .classic-books {
+  --wood-light: #d9b07a;
+  --wood-mid: #bb8c55;
+  --wood-dark: #94693a;
+  --wood-deep: #64431f;
+  --lip-top: #f7dcae;
+  --lip-mid: #d2a466;
+  --lip-low: #9c713e;
+  --bar-top: #9b7650;
+  --bar-low: #5e4327;
+}
+[data-shelf='ebony'] .classic-books {
+  --wood-light: #6a5146;
+  --wood-mid: #4f3a32;
+  --wood-dark: #382822;
+  --wood-deep: #211713;
+  --lip-top: #a48676;
+  --lip-mid: #6e544a;
+  --lip-low: #3f2e28;
+  --bar-top: #4d3b34;
+  --bar-low: #241a16;
+}
+
+/* Cabinet back panel: layered grain at uneven periods so it never looks tiled */
+.dogear-interior .dogear-workspace .dogear-library.classic-books,
+.classic-books {
+  color: #fff4e2;
+  background-color: var(--wood-mid);
+  background-image:
+    repeating-linear-gradient(91deg, #00000012 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(89deg, #ffffff0c 0 2px, transparent 2px 13px, #0000000d 13px 14px, transparent 14px 31px),
+    repeating-linear-gradient(90.5deg, transparent 0 47px, #3a1a0614 47px 52px, transparent 52px 97px),
+    linear-gradient(90deg, #00000038, transparent 9%, transparent 91%, #00000038),
+    linear-gradient(180deg, var(--wood-light), var(--wood-mid) 40%, var(--wood-dark));
+  box-shadow: inset 0 0 120px #1d0c0255;
+}
+
+/* Leather toolbar with embossed buttons */
+.dogear-interior .classic-books > header {
+  position: sticky;
+  background:
+    repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--bar-top) 0%, color-mix(in srgb, var(--bar-top) 55%, var(--bar-low)) 50%, var(--bar-low) 100%);
+  border-bottom: 1px solid #1c0f06;
+  box-shadow: inset 0 1px #ffffff3a, 0 2px 10px #1a0c0480;
+}
+.classic-books-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% calc(-50% + env(safe-area-inset-top, 0px) / 2);
+  font: 700 1.15rem/1 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  color: #fff1da;
+  text-shadow: 0 -1px 0 #00000099;
+  pointer-events: none;
+}
+@media (max-width: 639px) { .classic-books-title { display: none; } }
+
+.classic-books > header .ibooks-btn {
+  color: #fff4e3;
+  background: linear-gradient(180deg, #ffffff30, #ffffff0a 50%, #00000014 51%, #0000002e);
+  background-color: color-mix(in srgb, var(--bar-low) 80%, #000);
+  border: 1px solid #22110699;
+  text-shadow: 0 -1px 0 #00000080;
+  box-shadow: inset 0 1px #ffffff33, 0 1px 0 #ffffff26;
+}
+.classic-books > header .ibooks-btn:hover { color: #fff; filter: brightness(1.1); }
+.classic-books > header .ibooks-btn:active,
+.classic-books > header .ibooks-btn-active {
+  background: linear-gradient(180deg, #00000040, #00000014) !important;
+  background-color: color-mix(in srgb, var(--bar-low) 60%, #000) !important;
+  border-color: #1a0c04 !important;
+  box-shadow: inset 0 2px 4px #00000080, 0 1px 0 #ffffff26 !important;
+}
+.classic-books > header :is(.ibooks-btn, .ibooks-btn-active) :is(svg, kbd) { color: currentColor !important; }
+.classic-books > header kbd { background: #00000033 !important; border-color: #00000040 !important; }
+.classic-books > header .ibooks-btn-active,
+.classic-books > header button:not(.ibooks-btn) { color: #f6e3c4; }
+.classic-books > header div:has(> button > .lucide-layout-grid) {
+  background: color-mix(in srgb, var(--bar-low) 70%, #000);
+  border-color: #1c0f06;
+  box-shadow: inset 0 1px 3px #00000080, 0 1px 0 #ffffff26;
+}
+
+/* Letterpress heading, brass-plate "continue reading" */
+.dogear-interior .classic-books .dogear-library-heading {
+  border-bottom: 0;
+  padding-bottom: .5rem;
+}
+.classic-books .dogear-library-heading h1 {
+  color: #3b1e0b;
+  text-shadow: 0 1px 0 #f5c99366;
+}
+.classic-books .dogear-library-heading p { color: #3b1e0bb3; text-shadow: 0 1px 0 #f5c99355; }
+.classic-books .dogear-style-link { color: #3b1e0b; }
+.classic-books .dogear-resume {
+  border-radius: 4px;
+  border-color: #8f6a2c;
+  background: linear-gradient(180deg, #f8e2a6, #d8b065 48%, #c39b52 52%, #e2c17e);
+  color: #3a240c;
+  box-shadow: inset 0 1px #fff7d6, inset 0 -1px #8f6a2c66, 0 3px 7px #2b16076e;
+  text-shadow: 0 1px 0 #fbe8b780;
+}
+
+/* Each row is a cubby: the shelf above casts a soft shadow into it */
+.dogear-interior .classic-books .dogear-shelf-row {
+  padding-top: 1.75rem;
+  background:
+    linear-gradient(180deg, #1e0c0270 0, #1e0c0226 14px, transparent 34px),
+    linear-gradient(90deg, #1e0c0233, transparent 6%, transparent 94%, #1e0c0233);
+}
+.classic-books .dogear-shelf-books { gap: clamp(.6rem, 2.4vw, 1.6rem); }
+
+/* Top of the board seen in perspective */
+.dogear-interior .classic-books .dogear-shelf-row .ibooks-shelf-surface {
+  height: 12px;
+  border-bottom: 0;
+  background:
+    repeating-linear-gradient(90deg, #00000010 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, color-mix(in srgb, var(--lip-low) 85%, #000) 0%, var(--lip-mid) 100%);
+  box-shadow: none;
+}
+/* Front lip with grain and a crisp top highlight */
+.dogear-interior .classic-books .dogear-shelf-row .ibooks-shelf-ledge {
+  height: 20px;
+  border-top: 1px solid var(--lip-top);
+  border-bottom: 1px solid #1f0d03;
+  background:
+    repeating-linear-gradient(90.6deg, #00000014 0 1px, transparent 1px 11px, #ffffff10 11px 12px, transparent 12px 27px),
+    linear-gradient(180deg, var(--lip-top) 0%, var(--lip-mid) 22%, var(--lip-mid) 55%, var(--lip-low) 100%);
+  box-shadow: 0 9px 14px -2px #1a0a0299, 0 3px 4px #1a0a0266, inset 0 -2px 3px #00000040;
+}
+
+/* Books rest firmly on the board, with a gentle glossy sheen on covers */
+.classic-books .ibooks-book-item { transform-origin: bottom center; }
+.classic-books .ibooks-book-shadow {
+  box-shadow: -3px 0 6px #0000004d, 3px 2px 6px #00000040, 0 10px 10px -6px #000000b3;
+}
+.classic-books .ibooks-book-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(118deg, #ffffff2e 0%, #ffffff0a 32%, transparent 33%);
+  z-index: 3;
+}
+
+/* Empty shelf reads like an engraved plaque on the wood */
+.classic-books .dogear-empty-shelf h2 { color: #3b1e0b; text-shadow: 0 1px 0 #f5c99366; }
+.classic-books .dogear-empty-shelf p { color: #3b1e0bcc; }
+.classic-books .dogear-empty-shelf svg { color: #5a2f12; }
+
+[data-shelf='ebony'] .classic-books :is(.dogear-library-heading h1, .dogear-library-heading p, .dogear-style-link, .dogear-empty-shelf h2, .dogear-empty-shelf p, .dogear-empty-shelf svg) {
+  color: #f3e3cf;
+  text-shadow: 0 -1px 0 #00000080;
+}
+
+[data-visual-quality='light'] .classic-books .ibooks-book-item::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .classic-books .ibooks-book-item { transition: none; }
+}

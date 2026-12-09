@@ -55,7 +55,7 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   });
 
   await page.goto('/#library');
-  await expect(page.getByRole('heading', { name: 'Sign In to Dogear' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign In to Inglenook' })).toBeVisible();
   await page.goto('/#signup');
   await page.getByLabel('Email Address').fill('reader@example.test');
   await page.getByLabel('Password', { exact: true }).fill('fixture-password');
@@ -71,7 +71,7 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   await expect(page.getByRole('heading', { name: 'Add your first book' })).toBeVisible();
   await page.getByRole('button', { name: 'Skip for now' }).click();
 
-  const shelf = page.getByRole('region', { name: 'Recommended by Dogear' });
+  const shelf = page.getByRole('region', { name: 'Recommended by Inglenook' });
   const myBooks = page.getByRole('heading', { name: 'My books', exact: true });
   await expect(shelf).toBeVisible();
   await expect(myBooks).toBeVisible();

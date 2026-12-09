@@ -18,7 +18,7 @@ export async function saveBookshelfImage(userId: string, field: 'image' | 'textu
       throw new Error('Choose a JPG, PNG, or WebP image up to 10 MB.');
     }
     const image = await createImageBitmap(file).catch(() => {
-      throw new Error('Dogear couldn’t open this image. Try another one.');
+      throw new Error('Inglenook couldn’t open this image. Try another one.');
     });
     image.close();
   }

@@ -1,4 +1,4 @@
-# Dogear
+# Inglenook
 
 A personal EPUB reader built with React, a Next.js static export, Dexie, custom sandboxed EPUB rendering, and optional Supabase sync.
 

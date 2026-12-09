@@ -9,7 +9,7 @@ test('landing links and reader samples remain usable on a narrow display', async
   });
   await page.goto('/#bookshelf');
   const shelf = page.locator('#bookshelf');
-  await expect(shelf.getByRole('heading')).toHaveText('Sample bookshelf');
+  await expect(shelf.getByRole('heading')).toHaveText('The old shelf');
   await expect.poll(async () => (await shelf.boundingBox())?.y).toBeLessThan(160);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
@@ -22,7 +22,7 @@ test('landing links and reader samples remain usable on a narrow display', async
   await page.getByRole('button', { name: 'Night', exact: true }).click();
   await expect(page.locator('.vm-landing-book')).toHaveAttribute('data-paper', 'midnight');
 
-  await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Features' }).click();
+  await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Small comforts' }).click();
   await expect(page).toHaveURL(/#principles$/);
   await page.getByRole('navigation', { name: 'Account and library' }).getByRole('link', { name: 'Create an account' }).click();
   await expect(page).toHaveURL(/#signup$/);

@@ -89,7 +89,7 @@ export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'lo
   };
 
   const handleExportNotesMarkdown = () => {
-    let md = `# Dogear — Reading notes\n\n`;
+    let md = `# Inglenook — Reading notes\n\n`;
     md += `*Exported on ${new Date().toLocaleDateString()}*\n\n---\n\n`;
 
     const groupedByBook: Record<string, typeof annotations> = {};
@@ -136,7 +136,7 @@ export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'lo
       </div>
 
       <p className="text-[11px] text-stone-500">
-        Save a copy of your reading history or restore a previous Dogear backup.
+        Save a copy of your reading history or restore a previous Inglenook backup.
       </p>
 
       {/* Export Options */}
@@ -185,7 +185,7 @@ export const BackupRestorePanel: React.FC<{ userId?: string }> = ({ userId = 'lo
       <div className="pt-2 border-t border-stone-200 dark:border-stone-800 space-y-3">
         <h4 className="font-semibold text-stone-900 dark:text-stone-100">Restore Library</h4>
         <p className="text-[11px] text-stone-500">
-          Choose a Dogear backup to add it to your library.
+          Choose an Inglenook backup to add it to your library.
         </p>
 
         <input

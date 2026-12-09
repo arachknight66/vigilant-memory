@@ -39,6 +39,7 @@ import { ReaderSetup } from '../onboarding/ReaderSetup';
 import type { Appearance } from '../settings/appearance';
 import { RecommendationShelf } from './RecommendationShelf';
 import { syncEngine } from '../../sync/sync-engine';
+import './classic-shelf.css';
 
 interface LibraryViewProps {
   onOpenBook: (bookId: string) => void;
@@ -472,7 +473,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
       ref={containerRef}
       aria-label="Library Bookshelf"
       style={backgroundUrl ? { backgroundImage: `linear-gradient(#20160ed9, #20160e7a 55%, #20160ec2), url("${backgroundUrl}")` } : undefined}
-      className="relative min-h-screen w-full dogear-library ibooks-bookshelf-container flex flex-col justify-start select-none pb-24"
+      className="relative min-h-screen w-full dogear-library classic-books ibooks-bookshelf-container flex flex-col justify-start select-none pb-24"
     >
       {/* Vertical Wood Stile Pillars (Cabinet Uprights) */}
       <div className="ibooks-stile-left" />
@@ -593,6 +594,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
             )}
           </div>
         </div>
+
+        <span className="classic-books-title" aria-hidden="true">Library</span>
 
         {/* Right Side: View Switcher, Search, Import & Edit */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 z-10">

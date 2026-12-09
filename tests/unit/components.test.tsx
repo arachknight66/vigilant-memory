@@ -50,18 +50,18 @@ describe('React View Component Smoke Tests', () => {
     const html = renderToString(
       <LandingPage />
     );
-    expect(html).toContain('Dogear');
-    expect(html).toContain('Mark a passage');
-    expect(html).toContain('Pick up where you left off');
-    expect(html).toContain('Read offline');
-    expect(html).toContain('Sample bookshelf');
+    expect(html).toContain('Inglenook');
+    expect(html).toContain('Pencil in the margins');
+    expect(html).toContain('Your place, kept warm');
+    expect(html).toContain('Read by lamplight, offline');
+    expect(html).toContain('The old shelf');
   });
 
   it('renders AuthPage with Sign In and Create Account options', () => {
     const html = renderToString(
       <AuthPage onSuccess={() => {}} onCancel={() => {}} />
     );
-    expect(html).toContain('Sign In to Dogear');
+    expect(html).toContain('Sign In to Inglenook');
     expect(html).toContain('Email Address');
     expect(html).toContain('Password');
     expect(html).toContain('Return to Landing Page');

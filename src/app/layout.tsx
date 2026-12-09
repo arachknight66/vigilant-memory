@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import '../index.css';
 
 export const metadata: Metadata = {
-  title: 'Dogear — Personal EPUB Reader',
+  title: 'Inglenook — A cozy corner for your books',
   description: 'Personal offline-first EPUB reading app with cross-device sync.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Dogear',
+    title: 'Inglenook',
   },
   icons: {
     icon: '/icons/icon.svg',

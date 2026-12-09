@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Download, Feather, RefreshCw } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
 import './landing.css';
 
 interface LandingPageProps {
@@ -117,10 +117,24 @@ const TONES = [
   ['midnight', 'Night'],
 ] as const;
 
-const FEATURES = [
-  { icon: Download, title: 'Read offline', description: 'Download a book before you go and read without a connection.' },
-  { icon: Feather, title: 'Mark a passage', description: 'Keep highlights, notes, and bookmarks beside the words that matter.' },
-  { icon: RefreshCw, title: 'Pick up where you left off', description: 'Open Dogear on another device and pick up at the same passage. Your books stay private.' },
+const SPINES = [
+  ['#6e2a2a', 34, 200, 'Emma'], ['#2f4a3a', 42, 236, 'Middlemarch'], ['#7a5a2e', 28, 180, 'Odes'],
+  ['#3b3456', 46, 250, 'Jane Eyre'], ['#8a3f1e', 36, 214, 'Little Women'], ['#4d2e1e', 30, 196, 'Walden'],
+  ['#2e3f55', 44, 240, 'Moby-Dick'], ['#6b4a5a', 32, 206, 'Persuasion'], ['#5c6b3a', 38, 226, 'Kidnapped'],
+  ['#7e2f3a', 40, 232, 'Dracula'], ['#3f2a1c', 30, 190, 'Poems'],
+] as const;
+
+const STEPS = [
+  { n: 'I.', title: 'Bring a book home', description: 'Drop in any DRM-free EPUB. It settles onto your shelf, cover and all.' },
+  { n: 'II.', title: 'Light the lamp', description: 'Choose paper, sepia or night pages, and a typeface that suits the hour.' },
+  { n: 'III.', title: 'Leave a ribbon', description: 'Close the book anywhere. Your place is kept warm on every device.' },
+];
+
+const COMFORTS = [
+  { title: 'Read by lamplight, offline', description: 'Your books live on your shelf. No signal needed on a stormy night.' },
+  { title: 'Pencil in the margins', description: 'Underline a line you love and tuck a note beside it.' },
+  { title: 'Your place, kept warm', description: 'Pick up on another device right where you left off.' },
+  { title: 'Private, like a diary', description: 'Your books and notes are yours. No feeds, no sharing.' },
 ];
 
 export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageProps) {
@@ -129,11 +143,12 @@ export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageP
   const [tone, setTone] = useState<PaperTone>('sepia');
   const [bookmark, setBookmark] = useState(false);
   const libraryHref = isAuthenticated ? '#library' : '#auth';
+  const joinHref = isAuthenticated ? '#library' : '#signup';
 
   useEffect(() => {
     // The static shell can resolve a fragment before the landing page mounts.
     const id = window.location.hash.slice(1).toLowerCase();
-    if (!['home', 'desk', 'bookshelf', 'principles'].includes(id)) return;
+    if (!['home', 'desk', 'bookshelf', 'principles', 'evening'].includes(id)) return;
     const frame = requestAnimationFrame(() => {
       document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
     });
@@ -146,86 +161,66 @@ export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageP
       <header className="vm-landing-header">
         <div className="vm-landing-header-inner">
           <a className="vm-landing-brand" href="#home">
-            <span><BookOpen size={17} aria-hidden="true" /></span>
-            Dogear
+            <Flame size={24} strokeWidth={1.8} aria-hidden="true" />
+            Inglenook
           </a>
           <nav aria-label="On this page" className="vm-landing-nav">
-            <a href="#desk">Reading desk</a>
-            <a href="#bookshelf">Sample books</a>
-            <a href="#principles">Features</a>
+            <a href="#evening">An evening in</a>
+            <a href="#bookshelf">The old shelf</a>
+            <a href="#principles">Small comforts</a>
           </nav>
-          <a className="vm-landing-button vm-landing-button-small" href={libraryHref}>
+          <a className="vm-landing-pill vm-landing-pill-light" href={libraryHref}>
             {isAuthenticated ? 'My library' : 'Sign in'}
           </a>
         </div>
       </header>
 
       <main>
-        <section id="desk" tabIndex={-1} className="vm-landing-desk" aria-labelledby="vm-landing-heading">
-          <div className="vm-landing-shell vm-landing-hero">
+        <section className="vm-landing-hero" aria-labelledby="vm-landing-heading">
+          <div className="vm-landing-shell vm-landing-hero-inner">
             <div className="vm-landing-intro">
-              <h1 id="vm-landing-heading">A good place to read.</h1>
-              <p>Bring your own DRM-free EPUBs. Read offline, make notes in the margins, and pick up where you left off on another device.</p>
+              <p className="vm-landing-eyebrow">A warm corner for your books</p>
+              <h1 id="vm-landing-heading">Pull up a chair.<br /><em>Stay a while.</em></h1>
+              <p className="vm-landing-lede">A quiet reading nook for your DRM-free EPUBs. Read offline by lamplight, pencil notes in the margins, and find your place waiting on any device.</p>
               <div className="vm-landing-actions">
-                <a className="vm-landing-button" href={isAuthenticated ? '#library' : '#signup'}>
-                  {isAuthenticated ? 'Open my library' : 'Create an account'} <ArrowRight size={17} aria-hidden="true" />
+                <a className="vm-landing-pill vm-landing-pill-dark" href={joinHref}>
+                  {isAuthenticated ? 'Back to my shelf' : 'Claim your corner'} <ArrowRight size={18} aria-hidden="true" />
                 </a>
-                <a className="vm-landing-text-link" href="#bookshelf">Browse sample books</a>
+                <a className="vm-landing-text-link" href="#bookshelf">Browse the old shelf</a>
               </div>
             </div>
+            <figure className="vm-landing-bookcase" aria-hidden="true">
+              <div className="vm-landing-cubby">
+                {SPINES.map(([color, width, height, title]) => (
+                  <span key={title} style={{ background: color, width, height }}><i>{title}</i></span>
+                ))}
+              </div>
+              <div className="vm-landing-board" />
+              <figcaption>Your shelf, warm and waiting.</figcaption>
+            </figure>
+          </div>
+        </section>
 
-            <div className="vm-landing-demo">
-              <div className="vm-landing-book" data-paper={tone}>
-                <div className="vm-landing-verso" aria-hidden="true">
-                  <BookOpen size={34} strokeWidth={1.2} />
-                  <span>{book.title}</span>
-                  <em>{book.author}</em>
-                </div>
-                <article className="vm-landing-recto" aria-label="Reading sample">
-                  <button
-                    className="vm-landing-ribbon"
-                    type="button"
-                    aria-label="Bookmark sample"
-                    aria-pressed={bookmark}
-                    onClick={() => setBookmark(!bookmark)}
-                  />
-                  <div className="vm-landing-excerpt" aria-live="polite">
-                    <p className="vm-landing-book-title"><span>{book.title}</span><em>{book.author}</em></p>
-                    <h2>{book.chapter}</h2>
-                    <p className={page === 0 ? 'vm-landing-drop-cap' : ''}>
-                      {page === 0 ? book.dropCap + book.leftPage : book.rightPage}
-                    </p>
-                  </div>
-                  <div className="vm-landing-folio" aria-label="Sample page navigation">
-                    <button type="button" aria-label="Previous sample page" disabled={page === 0} onClick={() => setPage(0)}>
-                      <ChevronLeft size={19} aria-hidden="true" />
-                    </button>
-                    <span>Page {page + 1} of 2</span>
-                    <button type="button" aria-label="Next sample page" disabled={page === 1} onClick={() => setPage(1)}>
-                      <ChevronRight size={19} aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
-              </div>
-              <div className="vm-landing-demo-bar">
-                <span>Reading sample</span>
-                <div className="vm-landing-tones" role="group" aria-label="Sample paper tone">
-                  {TONES.map(([value, label]) => (
-                    <button key={value} type="button" aria-pressed={tone === value} onClick={() => setTone(value)}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+        <section id="evening" className="vm-landing-evening" aria-labelledby="vm-landing-evening-title">
+          <div className="vm-landing-shell">
+            <h2 id="vm-landing-evening-title">How an evening goes</h2>
+            <ol>
+              {STEPS.map(step => (
+                <li key={step.n}>
+                  <span>{step.n}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
         <section id="bookshelf" className="vm-landing-shelf-section" aria-labelledby="vm-landing-shelf-title">
           <div className="vm-landing-shell">
             <div className="vm-landing-section-heading">
-              <h2 id="vm-landing-shelf-title">Sample bookshelf</h2>
-              <p>Choose a classic to read an excerpt at the desk.</p>
+              <h2 id="vm-landing-shelf-title">The old shelf</h2>
+              <p>Well-loved classics, free to take down and read by the fire.</p>
             </div>
             <ul className="vm-landing-shelf">
               {CLASSIC_BOOKS.map((sample) => (
@@ -252,27 +247,89 @@ export function LandingPage({ isAuthenticated = false, onSignOut }: LandingPageP
                 </li>
               ))}
             </ul>
+
+            <div id="desk" tabIndex={-1} className="vm-landing-demo">
+              <div className="vm-landing-book" data-paper={tone}>
+                <div className="vm-landing-verso" aria-hidden="true">
+                  <BookOpen size={34} strokeWidth={1.2} />
+                  <span>{book.title}</span>
+                  <em>{book.author}</em>
+                </div>
+                <article className="vm-landing-recto" aria-label="Reading sample">
+                  <button
+                    className="vm-landing-ribbon"
+                    type="button"
+                    aria-label="Bookmark sample"
+                    aria-pressed={bookmark}
+                    onClick={() => setBookmark(!bookmark)}
+                  />
+                  <div className="vm-landing-excerpt" aria-live="polite">
+                    <p className="vm-landing-book-title"><span>{book.title}</span><em>{book.author}</em></p>
+                    <h3>{book.chapter}</h3>
+                    <p className={page === 0 ? 'vm-landing-drop-cap' : ''}>
+                      {page === 0 ? book.dropCap + book.leftPage : book.rightPage}
+                    </p>
+                  </div>
+                  <div className="vm-landing-folio" aria-label="Sample page navigation">
+                    <button type="button" aria-label="Previous sample page" disabled={page === 0} onClick={() => setPage(0)}>
+                      <ChevronLeft size={19} aria-hidden="true" />
+                    </button>
+                    <span>Page {page + 1} of 2</span>
+                    <button type="button" aria-label="Next sample page" disabled={page === 1} onClick={() => setPage(1)}>
+                      <ChevronRight size={19} aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              </div>
+              <div className="vm-landing-demo-bar">
+                <span>Turn a page or two</span>
+                <div className="vm-landing-tones" role="group" aria-label="Sample paper tone">
+                  {TONES.map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={tone === value} onClick={() => setTone(value)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section id="principles" className="vm-landing-benefits" aria-labelledby="vm-landing-features-title">
+        <aside className="vm-landing-quote" aria-label="A thought for the evening">
+          <blockquote>
+            <p>“A room without books is like a body without a soul.”</p>
+            <cite>Marcus Tullius Cicero</cite>
+          </blockquote>
+        </aside>
+
+        <section id="principles" className="vm-landing-comforts" aria-labelledby="vm-landing-features-title">
           <div className="vm-landing-shell">
-            <h2 id="vm-landing-features-title">The essentials for reading.</h2>
+            <div>
+              <h2 id="vm-landing-features-title">Small comforts, kept simple.</h2>
+              <p>No feeds, no streaks, no noise. Just you, a good book, and something warm to drink.</p>
+            </div>
             <ul>
-              {FEATURES.map(({ icon: Icon, title, description }) => (
-                <li key={title}>
-                  <Icon aria-hidden="true" size={23} strokeWidth={1.55} />
-                  <div><h3>{title}</h3><p>{description}</p></div>
-                </li>
+              {COMFORTS.map(({ title, description }) => (
+                <li key={title}><h3>{title}</h3><p>{description}</p></li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="vm-landing-invite" aria-labelledby="vm-landing-invite-title">
+          <div className="vm-landing-shell">
+            <h2 id="vm-landing-invite-title">The kettle’s on. Your chair is free.</h2>
+            <p>Make an account, bring your EPUBs, and settle in. It takes a minute.</p>
+            <a className="vm-landing-pill vm-landing-pill-light" href={joinHref}>
+              {isAuthenticated ? 'Open my library' : 'Get started'}
+            </a>
           </div>
         </section>
       </main>
 
       <footer className="vm-landing-footer">
         <div className="vm-landing-shell">
-          <a className="vm-landing-brand" href="#home">Dogear</a>
+          <p><a className="vm-landing-brand" href="#home">Inglenook</a> <span>· Made for slow evenings and long chapters.</span></p>
           <nav aria-label="Account and library">
             <a href={libraryHref}>{isAuthenticated ? 'My library' : 'Sign in'}</a>
             <a href={isAuthenticated ? '#settings' : '#signup'}>{isAuthenticated ? 'Settings' : 'Create an account'}</a>

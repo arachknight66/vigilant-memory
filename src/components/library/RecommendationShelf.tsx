@@ -117,7 +117,7 @@ export function RecommendationShelf({ userId, bottom, onMove, onOpen, onMenuMoun
   if (!books.length) return null;
   return <section className="dogear-recommendations" aria-labelledby="recommendations-title">
     <header>
-      <h2 id="recommendations-title">Recommended by Dogear</h2>
+      <h2 id="recommendations-title">Recommended by Inglenook</h2>
       <details ref={menu}>
         <summary ref={onMenuMount} aria-label="Recommendation shelf options"><MoreHorizontal size={22} aria-hidden="true" /></summary>
         <button type="button" onClick={() => {

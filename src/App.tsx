@@ -6,15 +6,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PreferenceRepository } from './db/repositories/PreferenceRepository';
 import { db } from './db/database';
-const LibraryView = dynamic(() => import('./components/library/LibraryView').then(module => module.LibraryView), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const LibraryView = dynamic(() => import('./components/library/LibraryView').then(module => module.LibraryView), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
 import { looks, readAppearance, type Appearance } from './components/settings/appearance';
 import { useImageUrl } from './components/settings/bookshelf-background';
-const SettingsView = dynamic(() => import('./components/settings/SettingsView').then(module => module.SettingsView), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
-const ProfileView = dynamic(() => import('./components/profile/ProfileView').then(module => module.ProfileView), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
-const ReaderShell = dynamic(() => import('./components/reader/ReaderShell').then(module => module.ReaderShell), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
-const LandingPage = dynamic(() => import('./components/landing/LandingPage').then(module => module.LandingPage), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
-const AuthPage = dynamic(() => import('./components/auth/AuthPage').then(module => module.AuthPage), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
-const NotFoundPage = dynamic(() => import('./components/error/NotFoundPage').then(module => module.NotFoundPage), { loading: () => <div role="status" className="p-6">Opening Dogear…</div> });
+const SettingsView = dynamic(() => import('./components/settings/SettingsView').then(module => module.SettingsView), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
+const ProfileView = dynamic(() => import('./components/profile/ProfileView').then(module => module.ProfileView), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
+const ReaderShell = dynamic(() => import('./components/reader/ReaderShell').then(module => module.ReaderShell), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
+const LandingPage = dynamic(() => import('./components/landing/LandingPage').then(module => module.LandingPage), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
+const AuthPage = dynamic(() => import('./components/auth/AuthPage').then(module => module.AuthPage), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
+const NotFoundPage = dynamic(() => import('./components/error/NotFoundPage').then(module => module.NotFoundPage), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
 import { getSupabaseClient } from './sync/supabase-client';
 import { syncEngine } from './sync/sync-engine';
 import { upgradeGuestToAuthenticatedUser } from './sync/guest-upgrade';
@@ -419,7 +419,7 @@ export const App: React.FC = () => {
             </div>
             <div>
               <h2 className="ibooks-title font-serif font-bold text-base tracking-tight text-amber-100">
-                Dogear
+                Inglenook
               </h2>
             </div>
           </a>

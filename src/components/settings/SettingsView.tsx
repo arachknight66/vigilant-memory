@@ -52,7 +52,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroun
           Settings
         </h1>
         <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-          Make Dogear feel right for you and manage your library.
+          Make Inglenook feel right for you and manage your library.
         </p>
       </div>
 

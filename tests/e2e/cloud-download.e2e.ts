@@ -193,8 +193,13 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
     const offset = await chapter.locator('html').evaluate((html) => html.ownerDocument.defaultView!.scrollX);
     await nextPage();
     await expect.poll(async () => {
-      if (await chapter.getByText('Chapter I: Down the Rabbit-Hole', { exact: true }).count() === 0) return true;
-      return await chapter.locator('html').evaluate((html) => html.ownerDocument.defaultView!.scrollX) > offset;
+      try {
+        if (await chapter.getByText('Chapter I: Down the Rabbit-Hole', { exact: true }).count() === 0) return true;
+        return await chapter.locator('html').evaluate((html) => html.ownerDocument.defaultView!.scrollX) > offset;
+      } catch {
+        // Iframe navigated to Chapter II mid-poll, destroying the previous execution context.
+        return false;
+      }
     }).toBe(true);
   }
   await expect(chapter.getByText('Chapter II: The Pool of Tears', { exact: true })).toBeVisible();

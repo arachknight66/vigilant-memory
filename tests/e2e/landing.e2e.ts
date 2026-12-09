@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('landing links and reader samples remain usable on a narrow display', async ({ page }) => {
+test('landing links and the shelf remain usable on a narrow display', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 740 });
   await page.addInitScript(() => {
@@ -8,19 +8,17 @@ test('landing links and reader samples remain usable on a narrow display', async
     localStorage.setItem('vigilant_supabase_anon_key', 'fixture-key');
   });
   await page.goto('/#bookshelf');
-  const shelf = page.locator('#bookshelf');
-  await expect(shelf.getByRole('heading')).toHaveText('The old shelf');
-  await expect.poll(async () => (await shelf.boundingBox())?.y).toBeLessThan(160);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const shelf = page.getByRole('figure', { name: 'The old shelf' });
+  await expect(shelf).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-  await page.getByRole('button', { name: 'Read a sample of Frankenstein' }).press('Enter');
-  const sample = page.getByRole('article', { name: 'Reading sample' });
-  await expect(sample.getByText('Frankenstein', { exact: true })).toBeVisible();
-  await expect(sample.getByText('Page 1 of 2')).toBeVisible();
-  await sample.getByRole('button', { name: 'Next sample page' }).click();
-  await expect(sample.getByText('Page 2 of 2')).toBeVisible();
-  await page.getByRole('button', { name: 'Night', exact: true }).click();
-  await expect(page.locator('.vm-landing-book')).toHaveAttribute('data-paper', 'midnight');
+  const emma = shelf.getByRole('button', { name: 'Take down Emma' });
+  await emma.press('Enter');
+  await expect(emma).toHaveAttribute('aria-pressed', 'true');
+  await expect(shelf.getByText('Emma · Jane Austen, 1815')).toBeVisible();
+  await emma.click();
+  await expect(emma).toHaveAttribute('aria-pressed', 'false');
+  await expect(shelf.getByText(/Take a book down/)).toBeVisible();
 
   await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Small comforts' }).click();
   await expect(page).toHaveURL(/#principles$/);

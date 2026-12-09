@@ -46,7 +46,7 @@ describe('React View Component Smoke Tests', () => {
     expect(html).toContain('Library backups');
   });
 
-  it('renders LandingPage with reading desk, authentic tenets, and bookshelf preview', () => {
+  it('renders LandingPage with comforts and an interactive shelf', () => {
     const html = renderToString(
       <LandingPage />
     );
@@ -55,6 +55,7 @@ describe('React View Component Smoke Tests', () => {
     expect(html).toContain('Your place, kept warm');
     expect(html).toContain('Read by lamplight, offline');
     expect(html).toContain('The old shelf');
+    expect(html).toContain('Take down Emma');
   });
 
   it('renders AuthPage with Sign In and Create Account options', () => {

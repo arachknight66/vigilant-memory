@@ -130,20 +130,24 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   await page.goto('/#analytics');
   await expect(page).toHaveURL(/#reading-activity$/);
   const activity = page.getByRole('region', { name: 'Reading activity' });
-  const calendar = activity.getByRole('group', { name: 'Daily reading, oldest to newest' });
-  await expect(calendar.getByRole('button')).toHaveCount(365);
+  await expect(activity.getByRole('list', { name: 'This week' }).getByRole('listitem')).toHaveCount(7);
+  const goalGroup = page.getByRole('group', { name: 'Daily goal' });
+  await goalGroup.getByRole('button', { name: '15 min' }).click();
+  await expect(goalGroup.getByRole('button', { name: '15 min' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('of 15 min')).toBeVisible();
   const viewport = page.viewportSize()!;
-  for (const width of [320, 1200]) {
-    await page.setViewportSize({ width, height: viewport.height });
-    await expect.poll(() => calendar.evaluate((grid) => grid.scrollWidth <= grid.clientWidth + 1 &&
-      grid.parentElement!.scrollWidth <= grid.parentElement!.clientWidth)).toBe(true);
-  }
+  await page.setViewportSize({ width: 320, height: viewport.height });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.setViewportSize(viewport);
-  await calendar.getByRole('button', { pressed: true }).focus();
-  const dateBefore = await activity.getByRole('status').textContent();
-  await page.keyboard.press('ArrowLeft');
-  await expect(activity.getByRole('status')).not.toHaveText(dateBefore!);
-  await expect(activity.getByRole('status')).toContainText('0 minutes');
+  await activity.getByRole('button', { name: 'Share streak' }).click();
+  const share = page.getByRole('region', { name: 'Share your streak' });
+  await share.getByRole('button', { name: 'Post 1080 × 1350' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    share.getByRole('button', { name: 'Download image' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^inglenook-streak-\d+-days\.png$/);
+  await expect(share.getByRole('status')).toHaveText('Image saved to your downloads.');
 
   await page.goto('/#library');
   await shelf.getByRole('button', { name: /Alice/ }).click();

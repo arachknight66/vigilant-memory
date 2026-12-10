@@ -4,6 +4,7 @@ import type { ShelfBook } from './shelf-book';
 import { useShelfWindow } from './useShelfWindow';
 import { ShelfCover } from './ShelfCover';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useLibraryUIStore } from '../../stores/useLibraryUIStore';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ReadingStatus } from '../../types/domain';
 import type { ShelfTextureFit } from '../../db/database';
@@ -93,7 +94,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ onOpenBook, userId = '
 
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | ReadingStatus>('all');
+  const { statusFilter, setStatusFilter } = useLibraryUIStore();
   const [sortOption, setSortOption] = useState<SortOption>('lastRead');
   const [isGridView, setIsGridView] = useState(true);
   const [showImport, setShowImport] = useState(false);

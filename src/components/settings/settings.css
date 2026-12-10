@@ -1,0 +1,21 @@
+.inglenook-settings { --ink: #17223b; --muted: #4b5670; --line: #dde3ee; max-width: 56rem; margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem) 6rem;
+  display: flex; flex-direction: column; gap: 1.25rem; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+.inglenook-settings-head p { margin: 0; font: italic 1.05rem 'Fraunces', Georgia, serif; color: #5b6782; }
+.inglenook-settings-head h1 { margin: .25rem 0 0; font: 600 clamp(2.2rem, 6vw, 2.75rem)/1.1 'Fraunces', 'Iowan Old Style', Georgia, serif; color: var(--ink); }
+.inglenook-settings-card { display: flex; flex-direction: column; gap: 1rem; padding: clamp(1.1rem, 3vw, 1.5rem); border: 2px solid var(--line); border-radius: 24px; background: #fff; color: var(--ink); }
+.inglenook-settings-card > h2 { margin: 0; font: 600 1.4rem 'Fraunces', 'Iowan Old Style', Georgia, serif; color: var(--ink); }
+.inglenook-settings-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding-top: 1rem; border-top: 1px solid #e6eaf2; }
+.inglenook-settings-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: 1px solid #e6eaf2; }
+.inglenook-settings-row > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.inglenook-settings-label { margin: 0; font-weight: 600; }
+.inglenook-settings-hint { margin: .2rem 0 0; font-size: .875rem; line-height: 1.45; color: var(--muted); }
+.inglenook-segmented { display: flex; padding: 4px; border-radius: 12px; background: #e6eaf2; }
+.inglenook-segmented button { min-height: 40px; padding: 0 .9rem; border-radius: 9px; font-size: .875rem; font-weight: 600; color: var(--muted); }
+.inglenook-segmented button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px #17223b33; }
+.inglenook-switch { flex: none; display: flex; width: 52px; height: 32px; padding: 3px; border-radius: 99px; background: #9aa6c0; transition: background 150ms; }
+.inglenook-switch span { width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: transform 200ms cubic-bezier(.23, 1, .32, 1); }
+.inglenook-switch[aria-checked="true"] { background: #2f9e6b; }
+.inglenook-switch[aria-checked="true"] span { transform: translateX(20px); }
+.inglenook-settings-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.inglenook-settings-panels > * { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .inglenook-switch, .inglenook-switch span { transition: none; } }

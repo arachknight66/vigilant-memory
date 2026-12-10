@@ -2,6 +2,7 @@ import { db } from '../../db/database';
 import { saveVisualQuality, type VisualQuality } from '../../performance/device-profile';
 import dynamic from 'next/dynamic';
 import { READING_SOUNDS_AVAILABLE, readingSoundsEnabled, setReadingSoundsEnabled } from '../../audio/reader-sounds';
+import './settings.css';
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { ThemeName } from '../../types/domain';
@@ -44,80 +45,80 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroun
       .catch(() => setThemeError(true));
   };
 
+  const quality = devicePreference?.visualQuality ?? 'auto';
   return (
-    <div className="min-h-full pb-20 sm:pb-8 max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900 dark:text-stone-100 tracking-tight">
-          Settings
-        </h1>
-        <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-          Make Inglenook feel right for you and manage your library.
-        </p>
-      </div>
+    <div className="inglenook-settings">
+      <header className="inglenook-settings-head">
+        <p>Make the nook yours</p>
+        <h1>Settings</h1>
+      </header>
 
-      <section className="rounded-2xl border border-stone-300 dark:border-stone-700 p-5 space-y-2">
-        <label htmlFor="visual-quality" className="block font-semibold">Visual quality</label>
-        <p className="text-sm text-stone-600 dark:text-stone-300">Keep every reading tool. Light visuals use simpler effects to help older phones stay responsive.</p>
-        <select id="visual-quality" value={devicePreference?.visualQuality ?? 'auto'}
-          className="min-h-11 rounded-lg border border-stone-400 bg-transparent px-3"
-          onChange={(event) => {
-            setQualityError(false);
-            void saveVisualQuality(event.target.value as VisualQuality).catch(() => setQualityError(true));
-          }}>
-          <option value="auto">Automatic</option>
-          <option value="full">Full</option>
-          <option value="light">Light</option>
-        </select>
-        <p className="text-xs">Saved on this device only.</p>
-        {qualityError && <p role="alert">Couldn’t save visual quality. Please try again.</p>}
+      <section className="inglenook-settings-card" aria-labelledby="inglenook-settings-look">
+        <h2 id="inglenook-settings-look">Appearance</h2>
+        <AppearanceControls appearance={appearance ?? readAppearance(userId)}
+          paper={currentTheme} backgroundUrl={backgroundUrl} onChange={onAppearanceChange ?? (() => {})} onPaper={handleThemeChange} />
+        {themeError && <p role="alert">Couldn’t save your reading paper. Please try again.</p>}
+        <div className="inglenook-settings-split">
+          <BookshelfImageControl userId={userId} field="texture" imageUrl={textureUrl}>
+            {textureUrl && <>
+              <div className="dogear-texture-preview" aria-hidden="true" style={shelfTextureStyle(textureUrl, textureFit)} />
+              <label className="dogear-texture-fit">Fit slab image
+                <select value={textureFit} onChange={(event) => {
+                  setTextureFitError(false);
+                  void updateBookshelfImages(userId, { textureFit: event.target.value as ShelfTextureFit })
+                    .catch(() => setTextureFitError(true));
+                }}>
+                  <option value="stretch">Stretch to fit</option>
+                  <option value="cover">Crop to fill</option>
+                  <option value="tile">Repeat across shelf</option>
+                </select>
+              </label>
+              {textureFitError && <p role="alert">Couldn’t save how the slab image fits.</p>}
+            </>}
+          </BookshelfImageControl>
+          <BookshelfImageControl userId={userId} field="image" imageUrl={backgroundUrl} />
+        </div>
       </section>
 
-      <AppearanceControls appearance={appearance ?? readAppearance(userId)}
-        paper={currentTheme} backgroundUrl={backgroundUrl} onChange={onAppearanceChange ?? (() => {})} onPaper={handleThemeChange} />
-      {themeError && <p role="alert">Couldn’t save your reading paper. Please try again.</p>}
-
-      <BookshelfImageControl userId={userId} field="texture" imageUrl={textureUrl}>
-        {textureUrl && <>
-          <div className="dogear-texture-preview" aria-hidden="true" style={shelfTextureStyle(textureUrl, textureFit)} />
-          <label className="dogear-texture-fit">Fit slab image
-            <select value={textureFit} onChange={(event) => {
-              setTextureFitError(false);
-              void updateBookshelfImages(userId, { textureFit: event.target.value as ShelfTextureFit })
-                .catch(() => setTextureFitError(true));
-            }}>
-              <option value="stretch">Stretch to fit</option>
-              <option value="cover">Crop to fill</option>
-              <option value="tile">Repeat across shelf</option>
-            </select>
-          </label>
-          {textureFitError && <p role="alert">Couldn’t save how the slab image fits.</p>}
-        </>}
-      </BookshelfImageControl>
-      <BookshelfImageControl userId={userId} field="image" imageUrl={backgroundUrl} />
-
-      {READING_SOUNDS_AVAILABLE && (
-        <section className="dogear-sound-setting" aria-labelledby="dogear-sound-label">
+      <section className="inglenook-settings-card" aria-labelledby="inglenook-settings-reading">
+        <h2 id="inglenook-settings-reading">Reading</h2>
+        <div className="inglenook-settings-row">
           <div>
-            <h2 id="dogear-sound-label">Reading sounds</h2>
-            <p>Soft paper sounds for page turns and bookmarks on this device.</p>
+            <p className="inglenook-settings-label" id="visual-quality-label">Visual quality</p>
+            <p className="inglenook-settings-hint">Keep every reading tool. Light visuals use simpler effects to help older phones stay responsive. Saved on this device only.</p>
           </div>
-          <button type="button" className="dogear-sound-switch" role="switch"
-            aria-labelledby="dogear-sound-label" aria-checked={soundsEnabled}
-            onClick={() => setSoundsEnabled(setReadingSoundsEnabled(!soundsEnabled))}
-          ><span aria-hidden="true" /></button>
-        </section>
-      )}
+          <div className="inglenook-segmented" role="group" aria-labelledby="visual-quality-label">
+            {([['auto', 'Automatic'], ['light', 'Light'], ['full', 'Full']] as const).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={quality === value} onClick={() => {
+                setQualityError(false);
+                void saveVisualQuality(value as VisualQuality).catch(() => setQualityError(true));
+              }}>{label}</button>
+            ))}
+          </div>
+        </div>
+        {qualityError && <p role="alert">Couldn’t save visual quality. Please try again.</p>}
+        {READING_SOUNDS_AVAILABLE && (
+          <div className="inglenook-settings-row">
+            <div>
+              <p className="inglenook-settings-label" id="dogear-sound-label">Reading sounds</p>
+              <p className="inglenook-settings-hint">Soft paper sounds for page turns and bookmarks on this device.</p>
+            </div>
+            <button type="button" className="inglenook-switch" role="switch"
+              aria-labelledby="dogear-sound-label" aria-checked={soundsEnabled}
+              onClick={() => setSoundsEnabled(setReadingSoundsEnabled(!soundsEnabled))}
+            ><span aria-hidden="true" /></button>
+          </div>
+        )}
+      </section>
 
-      {/* Sync Account Panel */}
-      <SyncAccountPanel onSignOut={onSignOut} />
-
-      {/* Storage Quota Panel */}
-      <StorageQuotaPanel userId={userId} />
-
-      {/* Backup & Restore Panel */}
-      <BackupRestorePanel userId={userId} />
-
+      <section className="inglenook-settings-card" aria-labelledby="inglenook-settings-data">
+        <h2 id="inglenook-settings-data">Sync, storage and backups</h2>
+        <div className="inglenook-settings-panels">
+          <SyncAccountPanel onSignOut={onSignOut} />
+          <StorageQuotaPanel userId={userId} />
+          <BackupRestorePanel userId={userId} />
+        </div>
+      </section>
     </div>
   );
 };

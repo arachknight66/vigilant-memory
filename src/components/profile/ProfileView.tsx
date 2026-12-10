@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowRight, BookOpen, Pencil } from 'lucide-react';
 import { db } from '../../db/database';
@@ -8,7 +8,8 @@ import { PreferenceRepository } from '../../db/repositories/PreferenceRepository
 import type { ShelfBook } from '../library/shelf-book';
 import { BookRepository } from '../../db/repositories/BookRepository';
 import { useShelfCover } from '../library/ShelfCover';
-import { formatLocalDateYYYYMMDD } from '../../engine/heartbeat';
+import { summarizeStreak } from '../../engine/streak';
+import './profile.css';
 
 interface ProfileViewProps {
   userId: string;
@@ -46,11 +47,8 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
   const sessions = useLiveQuery(() => SessionRepository.getSessionsForUser(userId), [userId]);
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
   const goal = preferences?.dailyGoalMinutes ?? 10;
-  const streak = useLiveQuery(() => SessionRepository.calculateStreak(userId, goal), [userId, goal]);
-  const today = formatLocalDateYYYYMMDD();
-  const minutes = sessions && Math.floor(sessions
-    .filter((session) => session.localDate === today)
-    .reduce((seconds, session) => seconds + session.activeDurationSeconds, 0) / 60);
+  const summary = useMemo(() => sessions && summarizeStreak(sessions, goal), [sessions, goal]);
+  const hours = sessions && Math.floor(sessions.reduce((seconds, session) => seconds + session.activeDurationSeconds, 0) / 3600);
   const currentBook = books?.reduce<(typeof books)[number] | undefined>((latest, book) =>
     book.readingStatus === 'reading' && book.lastReadAt &&
       (!latest?.lastReadAt || book.lastReadAt > latest.lastReadAt) ? book : latest, undefined);
@@ -59,7 +57,7 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
     .slice(0, 6);
 
   return (
-    <div className="dogear-profile">
+    <div className="dogear-profile inglenook-profile">
       <section className="dogear-bookplate" aria-label="Reader details">
         <div className="dogear-profile-monogram" aria-hidden="true">
           {name ? Array.from(name)[0].toLocaleUpperCase() : <BookOpen size={26} />}
@@ -95,6 +93,9 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
         </div>
       </section>
 
+      <ReadingActivity summary={summary} goal={goal}
+        onGoalChange={(minutes) => void PreferenceRepository.updateDailyGoal(userId, minutes)} />
+
       <section className="dogear-journal" aria-labelledby="dogear-reading-overview">
         <div className="dogear-journal-heading">
           <h2 id="dogear-reading-overview">My reading journal</h2>
@@ -103,7 +104,8 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
         <dl className="dogear-journal-totals">
           <div><dt>On my shelf</dt><dd>{books?.length ?? '—'}</dd></div>
           <div><dt>Books finished</dt><dd>{books?.filter((book) => book.readingStatus === 'completed').length ?? '—'}</dd></div>
-          <div><dt>Minutes read today</dt><dd>{minutes ?? '—'}</dd></div>
+          <div><dt>Longest streak</dt><dd>{summary ? `${summary.longest} ${summary.longest === 1 ? 'day' : 'days'}` : '—'}</dd></div>
+          <div><dt>Hours by the fire</dt><dd>{hours ?? '—'}</dd></div>
         </dl>
         {currentBook && <JournalBook book={currentBook} featured onOpen={() => onOpenBook(currentBook.id)} />}
         {recent.length > 0 && (
@@ -121,7 +123,7 @@ export function ProfileView({ userId, email, onOpenBook, onSignIn }: ProfileView
           </div>
         )}
       </section>
-      <ReadingActivity sessions={sessions ?? []} streak={streak} goal={goal} />
+
     </div>
   );
 }

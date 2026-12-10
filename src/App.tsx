@@ -9,6 +9,7 @@ import { db } from './db/database';
 const LibraryView = dynamic(() => import('./components/library/LibraryView').then(module => module.LibraryView), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
 import { looks, readAppearance, type Appearance } from './components/settings/appearance';
 import { useImageUrl } from './components/settings/bookshelf-background';
+import { Sidebar } from './components/shell/Sidebar';
 const SettingsView = dynamic(() => import('./components/settings/SettingsView').then(module => module.SettingsView), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
 const ProfileView = dynamic(() => import('./components/profile/ProfileView').then(module => module.ProfileView), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
 const ReaderShell = dynamic(() => import('./components/reader/ReaderShell').then(module => module.ReaderShell), { loading: () => <div role="status" className="p-6">Opening Inglenook…</div> });
@@ -24,8 +25,6 @@ import {
   Settings,
   RefreshCw,
   User,
-  Keyboard,
-  LogOut,
 } from 'lucide-react';
 
 export type MainTab = 'library' | 'settings' | 'profile';
@@ -408,119 +407,9 @@ export const App: React.FC = () => {
   // Main App Shell
   return (
     <div data-tab={activeTab} data-shelf={appearance.shelf} data-accent={appearance.accent} className="dogear-interior flex h-screen h-dvh w-screen overflow-hidden bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 select-none">
-      {/* Desktop Left Navigation Rail (>= 768px) with Classic iBooks Wood Paneling */}
-      <aside className="hidden md:flex flex-col justify-between w-56 ibooks-sidebar dogear-rail p-4 shrink-0 text-[#FAF5EB]">
-        <div className="space-y-6">
-          {/* Brand Header */}
-          <a href="#library" className="dogear-rail-brand flex items-center gap-3">
-
-            <div className="w-8 h-8 rounded-lg bg-linear-to-b from-amber-600 to-amber-900 border border-amber-950 flex items-center justify-center text-amber-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="ibooks-title font-serif font-bold text-base tracking-tight text-amber-100">
-                Inglenook
-              </h2>
-            </div>
-          </a>
-
-          {/* Navigation Links */}
-          <nav aria-label="Library navigation" className="space-y-1 text-sm">
-            <button
-              aria-current={activeTab === 'library' ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab('library');
-                window.location.hash = '#library';
-              }}
-              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
-                activeTab === 'library'
-                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
-                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 text-amber-400" />
-              <span>Library</span>
-            </button>
-
-            <button
-              aria-current={activeTab === 'profile' ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab('profile');
-                window.location.hash = '#profile';
-              }}
-              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
-                activeTab === 'profile'
-                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
-                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
-              }`}
-            >
-              <User className="w-4 h-4 text-amber-400" />
-              <span>Profile</span>
-            </button>
-
-            <button
-              aria-current={activeTab === 'settings' ? 'page' : undefined}
-              onClick={() => {
-                setActiveTab('settings');
-                window.location.hash = '#settings';
-              }}
-              className={`w-full px-3 py-2.5 rounded-lg font-medium flex items-center gap-3 transition press-feedback ${
-                activeTab === 'settings'
-                  ? 'bg-amber-950/80 text-amber-200 border border-amber-600/40 font-bold shadow-inner'
-                  : 'text-amber-200/70 hover:bg-black/20 hover:text-amber-100'
-              }`}
-            >
-              <Settings className="w-4 h-4 text-amber-400" />
-              <span>Settings</span>
-            </button>
-          </nav>
-
-          {/* Quick Access to Landing & Cloud Account */}
-          <div className="pt-2 border-t border-amber-950/60 space-y-1.5 text-xs">
-            {authUser ? (
-              <div className="p-2 bg-black/30 border border-amber-900/30 rounded-lg flex items-center justify-between">
-                <div className="flex items-center gap-2 min-w-0 pr-1">
-                  <div className="w-6 h-6 rounded-md bg-amber-700 text-amber-100 font-serif font-bold text-[10px] flex items-center justify-center shrink-0">
-                    {authUser.email?.slice(0, 2).toUpperCase() || 'U'}
-                  </div>
-                  <span className="font-medium text-amber-200 truncate text-[11px]">
-                    {authUser.email}
-                  </span>
-                </div>
-                <button
-                  onClick={handleSignOut}
-                  className="p-1.5 text-amber-400 hover:text-red-400 hover:bg-red-950/30 rounded transition active:scale-[0.97]"
-                  title="Sign Out"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={() => navigateTo('auth', false)}
-                className="w-full px-3 py-2 rounded-lg text-amber-200/80 hover:bg-black/20 hover:text-amber-100 font-medium flex items-center gap-2.5 transition press-feedback"
-              >
-                <User className="w-4 h-4 text-amber-400" />
-                <span>Sign In to Account</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Footer info in desktop sidebar */}
-        <div className="px-3 py-2 text-[10px] text-amber-400/60 border-t border-amber-950/60 flex items-center justify-between">
-          <button
-            onClick={() => {
-              window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
-            }}
-            className="px-2 py-1 bg-black/30 hover:bg-black/50 text-amber-200 rounded border border-amber-900/40 flex items-center gap-1 transition"
-            title="Keyboard Shortcuts (?)"
-          >
-            <Keyboard className="w-3 h-3 text-amber-400" />
-            <kbd className="font-mono text-[9px] font-bold">?</kbd>
-          </button>
-        </div>
-      </aside>
+      <Sidebar activeTab={activeTab} userId={accountId} email={authUser?.email}
+        onSignIn={() => navigateTo('auth', false)} onSignOut={handleSignOut}
+        onNavigate={(tab) => { setActiveTab(tab); window.location.hash = `#${tab}`; }} />
 
       {/* Main Content Area */}
       <main className="dogear-workspace min-w-0 flex-1 h-full overflow-y-auto pb-20 md:pb-0 overscroll-y-contain">

@@ -175,3 +175,58 @@
 @media (prefers-reduced-motion: reduce) {
   .classic-books .ibooks-book-item { transition: none; }
 }
+
+/* Inglenook redesign: ink-blue toolbar and continue-reading card over the wooden shelves. */
+.dogear-interior .classic-books > header {
+  background: #17223b;
+  border-bottom: 1px solid #0d1426;
+  box-shadow: 0 2px 12px #0d142659;
+  min-height: 64px;
+}
+.classic-books-title {
+  font: 600 1.5rem/1 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  color: #eef2fb;
+  text-shadow: none;
+}
+.classic-books > header .ibooks-btn {
+  min-height: 40px;
+  min-width: 40px;
+  justify-content: center;
+  color: #eef2fb;
+  background: #22304d;
+  background-color: #22304d;
+  border: 1px solid #3b4a6b;
+  border-radius: 10px;
+  text-shadow: none;
+  box-shadow: none;
+}
+.classic-books > header .ibooks-btn:hover { background: #2b3c5e; filter: none; }
+.classic-books > header .ibooks-btn:active,
+.classic-books > header .ibooks-btn-active {
+  background: #ffc23d !important;
+  background-color: #ffc23d !important;
+  border-color: #ffc23d !important;
+  box-shadow: none !important;
+  color: #17223b !important;
+}
+.classic-books > header .ibooks-btn-active,
+.classic-books > header button:not(.ibooks-btn) { color: #eef2fb; }
+.classic-books > header kbd { background: #17223b !important; border-color: #3b4a6b !important; color: #aab6d0 !important; }
+.classic-books > header div:has(> button > .lucide-layout-grid) {
+  background: #22304d;
+  border-color: #3b4a6b;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.classic-books > header input { color: #17223b; }
+.classic-books .dogear-resume {
+  border-radius: 20px;
+  border: 0;
+  background: #17223b;
+  color: #eef2fb;
+  text-shadow: none;
+  box-shadow: 0 5px 0 #0d1426;
+}
+.classic-books .dogear-resume small { color: #aab6d0; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.classic-books .dogear-resume strong { font-family: 'Fraunces', 'Iowan Old Style', Georgia, serif; }
+.classic-books .dogear-resume svg { color: #ffc23d; }

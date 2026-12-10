@@ -69,6 +69,19 @@ export class PreferenceRepository {
     });
   }
 
+  public static async updateDailyGoal(userId: string, dailyGoalMinutes: number): Promise<void> {
+    const current = await this.getPreferences(userId);
+    const now = new Date().toISOString();
+    const hlc = getDefaultHlc().now();
+
+    await db.transaction('rw', [db.user_preferences, db.sync_outbox], async () => {
+      await db.user_preferences.put({ ...current, dailyGoalMinutes, updatedAt: now, hlc });
+      if (userId !== 'local') {
+        await db.sync_outbox.put({ entityType: 'user_preferences', entityId: userId, hlc, createdAt: now });
+      }
+    });
+  }
+
   public static async updateTypography(
     userId: string,
     isDesktop: boolean,

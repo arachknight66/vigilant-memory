@@ -108,9 +108,9 @@ test('older-device fallbacks, bounded shelf, worker search, backup and offline c
   });
   expect(Math.max(...search)).toBeLessThanOrEqual(100);
   await page.goto('/#settings');
-  await page.getByLabel('Visual quality').selectOption('full');
+  await page.getByRole('group', { name: 'Visual quality' }).getByRole('button', { name: 'Full' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-visual-quality', 'full');
-  await page.getByLabel('Visual quality').selectOption('light');
+  await page.getByRole('group', { name: 'Visual quality' }).getByRole('button', { name: 'Light' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /Back up reading history/ }).click();
   expect((await download).suggestedFilename()).toMatch(/\.json$/);

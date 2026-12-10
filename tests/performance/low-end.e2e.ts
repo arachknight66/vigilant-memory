@@ -108,6 +108,7 @@ test('older-device fallbacks, bounded shelf, worker search, backup and offline c
   });
   expect(Math.max(...search)).toBeLessThanOrEqual(100);
   await page.goto('/#settings');
+  await page.getByText('Advanced settings', { exact: true }).click();
   await page.getByRole('group', { name: 'Visual quality' }).getByRole('button', { name: 'Full' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-visual-quality', 'full');
   await page.getByRole('group', { name: 'Visual quality' }).getByRole('button', { name: 'Light' }).click();

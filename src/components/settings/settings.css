@@ -19,3 +19,14 @@
 .inglenook-settings-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
 .inglenook-settings-panels > * { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .inglenook-switch, .inglenook-switch span { transition: none; } }
+.inglenook-advanced { gap: 0; padding: 0; overflow: hidden; }
+.inglenook-advanced > summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 72px; padding: 0 1.5rem; cursor: pointer; list-style: none; }
+.inglenook-advanced > summary::-webkit-details-marker { display: none; }
+.inglenook-advanced > summary svg { flex: none; transition: transform 200ms cubic-bezier(.23, 1, .32, 1); }
+.inglenook-advanced[open] > summary svg { transform: rotate(180deg); }
+.inglenook-advanced-title { display: block; font: 600 1.4rem 'Fraunces', 'Iowan Old Style', Georgia, serif; }
+.inglenook-advanced > :not(summary) { margin: 0 1.5rem; }
+.inglenook-advanced > :last-child { margin-bottom: 1rem; }
+.inglenook-settings-stack { display: block; padding-bottom: 1rem; }
+.inglenook-settings-button { min-height: 44px; padding: 0 1rem; border: 2px solid #cdd5e4; border-radius: 12px; background: #fff; color: #17223b; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .inglenook-advanced > summary svg { transition: none; } }

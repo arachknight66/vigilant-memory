@@ -108,6 +108,7 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   });
   await upload.setInputFiles({ name: 'shelf.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page.getByRole('button', { name: 'Remove background' })).toBeVisible();
+  await page.getByText('Advanced settings', { exact: true }).click();
   await page.getByLabel('Upload slab image').setInputFiles({
     name: 'slab.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
   });
@@ -123,6 +124,7 @@ test('confirmation, setup, shelf order, appearance and recommendations work toge
   await page.getByRole('link', { name: 'Customize bookshelf' }).click();
   await page.getByRole('button', { name: 'Remove background' }).click();
   await expect(page.getByRole('button', { name: 'Remove background' })).toHaveCount(0);
+  await page.getByText('Advanced settings', { exact: true }).click();
   await expect(page.getByLabel('Fit slab image')).toHaveValue('tile');
   await page.getByRole('button', { name: 'Remove slab image' }).click();
   await expect(page.getByLabel('Fit slab image')).toHaveCount(0);

@@ -89,6 +89,7 @@ test('a cloud-only shelf book retries, opens, and turns pages', async ({ page, h
   await expect(page.getByRole('heading', { name: 'Maya' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Library backups' })).toHaveCount(0);
   await page.goto('/#settings');
+  await page.getByText('Advanced settings', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Library backups' })).toBeVisible();
   await expect(page.getByText('Connected to Supabase', { exact: true })).toBeHidden();
   await expect(page.getByRole('switch', { name: 'Reading sounds' })).toHaveCount(0);

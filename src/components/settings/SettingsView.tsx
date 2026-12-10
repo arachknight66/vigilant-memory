@@ -1,7 +1,6 @@
 import { db } from '../../db/database';
 import { saveVisualQuality, type VisualQuality } from '../../performance/device-profile';
 import dynamic from 'next/dynamic';
-import { READING_SOUNDS_AVAILABLE, readingSoundsEnabled, setReadingSoundsEnabled } from '../../audio/reader-sounds';
 import './settings.css';
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -33,7 +32,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroun
   const preferences = useLiveQuery(() => PreferenceRepository.getPreferences(userId), [userId]);
   const devicePreference = useLiveQuery(() => db.device_preferences.get('this-device'));
   const [qualityError, setQualityError] = React.useState(false);
-  const [soundsEnabled, setSoundsEnabled] = React.useState(readingSoundsEnabled);
   const [themeError, setThemeError] = React.useState(false);
   const [textureFitError, setTextureFitError] = React.useState(false);
   const currentTheme = preferences?.theme || 'sepia';
@@ -58,8 +56,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroun
         <AppearanceControls appearance={appearance ?? readAppearance(userId)}
           paper={currentTheme} backgroundUrl={backgroundUrl} onChange={onAppearanceChange ?? (() => {})} onPaper={handleThemeChange} />
         {themeError && <p role="alert">Couldn’t save your reading paper. Please try again.</p>}
-        <div className="inglenook-settings-split">
-          <BookshelfImageControl userId={userId} field="texture" imageUrl={textureUrl}>
+        <BookshelfImageControl userId={userId} field="image" imageUrl={backgroundUrl} />
+      </section>
+
+      <section className="inglenook-settings-card" aria-labelledby="inglenook-settings-account">
+        <h2 id="inglenook-settings-account">Account</h2>
+        <SyncAccountPanel onSignOut={onSignOut} />
+      </section>
+
+      <details className="inglenook-settings-card inglenook-advanced">
+        <summary>
+          <span>
+            <span className="inglenook-advanced-title">Advanced settings</span>
+            <span className="inglenook-settings-hint">Performance, shelf texture, storage, backups and shortcuts</span>
+          </span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </summary>
+          <div className="inglenook-settings-row">
+            <div>
+              <p className="inglenook-settings-label" id="visual-quality-label">Visual quality</p>
+              <p className="inglenook-settings-hint">Keep every reading tool. Light visuals use simpler effects to help older phones stay responsive. Saved on this device only.</p>
+            </div>
+            <div className="inglenook-segmented" role="group" aria-labelledby="visual-quality-label">
+              {([['auto', 'Automatic'], ['light', 'Light'], ['full', 'Full']] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={quality === value} onClick={() => {
+                    setQualityError(false);
+                    void saveVisualQuality(value as VisualQuality).catch(() => setQualityError(true));
+                }}>{label}</button>
+              ))}
+            </div>
+          </div>
+          {qualityError && <p role="alert">Couldn’t save visual quality. Please try again.</p>}
+          <div className="inglenook-settings-row inglenook-settings-stack">
+            <BookshelfImageControl userId={userId} field="texture" imageUrl={textureUrl}>
             {textureUrl && <>
               <div className="dogear-texture-preview" aria-hidden="true" style={shelfTextureStyle(textureUrl, textureFit)} />
               <label className="dogear-texture-fit">Fit slab image
@@ -76,49 +105,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onSignOut, backgroun
               {textureFitError && <p role="alert">Couldn’t save how the slab image fits.</p>}
             </>}
           </BookshelfImageControl>
-          <BookshelfImageControl userId={userId} field="image" imageUrl={backgroundUrl} />
-        </div>
-      </section>
-
-      <section className="inglenook-settings-card" aria-labelledby="inglenook-settings-reading">
-        <h2 id="inglenook-settings-reading">Reading</h2>
-        <div className="inglenook-settings-row">
-          <div>
-            <p className="inglenook-settings-label" id="visual-quality-label">Visual quality</p>
-            <p className="inglenook-settings-hint">Keep every reading tool. Light visuals use simpler effects to help older phones stay responsive. Saved on this device only.</p>
           </div>
-          <div className="inglenook-segmented" role="group" aria-labelledby="visual-quality-label">
-            {([['auto', 'Automatic'], ['light', 'Light'], ['full', 'Full']] as const).map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={quality === value} onClick={() => {
-                setQualityError(false);
-                void saveVisualQuality(value as VisualQuality).catch(() => setQualityError(true));
-              }}>{label}</button>
-            ))}
-          </div>
-        </div>
-        {qualityError && <p role="alert">Couldn’t save visual quality. Please try again.</p>}
-        {READING_SOUNDS_AVAILABLE && (
+          <div className="inglenook-settings-row inglenook-settings-stack"><StorageQuotaPanel userId={userId} /></div>
+          <div className="inglenook-settings-row inglenook-settings-stack"><BackupRestorePanel userId={userId} /></div>
           <div className="inglenook-settings-row">
             <div>
-              <p className="inglenook-settings-label" id="dogear-sound-label">Reading sounds</p>
-              <p className="inglenook-settings-hint">Soft paper sounds for page turns and bookmarks on this device.</p>
+              <p className="inglenook-settings-label">Keyboard shortcuts</p>
+              <p className="inglenook-settings-hint">Press ? anywhere to see them.</p>
             </div>
-            <button type="button" className="inglenook-switch" role="switch"
-              aria-labelledby="dogear-sound-label" aria-checked={soundsEnabled}
-              onClick={() => setSoundsEnabled(setReadingSoundsEnabled(!soundsEnabled))}
-            ><span aria-hidden="true" /></button>
+            <button type="button" className="inglenook-settings-button" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Show shortcuts</button>
           </div>
-        )}
-      </section>
-
-      <section className="inglenook-settings-card" aria-labelledby="inglenook-settings-data">
-        <h2 id="inglenook-settings-data">Sync, storage and backups</h2>
-        <div className="inglenook-settings-panels">
-          <SyncAccountPanel onSignOut={onSignOut} />
-          <StorageQuotaPanel userId={userId} />
-          <BackupRestorePanel userId={userId} />
-        </div>
-      </section>
+      </details>
     </div>
   );
 };
